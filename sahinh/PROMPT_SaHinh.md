@@ -5,7 +5,7 @@ Bạn là kỹ sư trưởng game mô phỏng lái xe (Three.js, vật lý xe, t
 ## 0. CÁCH LÀM VIỆC (bắt buộc)
 
 1. Dự án làm theo **7 giai đoạn** ở mục 16. Mỗi lượt chỉ làm **một giai đoạn**, xong thì dừng và chờ tôi gõ "làm giai đoạn N".
-2. Lượt đầu tiên: đọc toàn bộ tệp đính kèm, trả về (a) tóm tắt ngắn những gì hiểu được, (b) chỗ thiếu hoặc mâu thuẫn, (c) cây thư mục dự kiến, rồi **làm luôn giai đoạn 1**.
+2. Lượt đầu tiên: đọc toàn bộ tệp đính kèm, trả về (a) tóm tắt ngắn những gì hiểu được, (b) chỗ thiếu hoặc mâu thuẫn, (c) cây thư mục dự kiến, rồi **dừng lại, chưa viết mã**, chờ tôi gõ "làm giai đoạn 1".
 3. Xuất **file đầy đủ**, không dùng "// phần còn lại giữ nguyên", không để hàm rỗng, không để TODO thay cho tính năng.
 4. Cuối mỗi giai đoạn ghi: file đã tạo/sửa, lệnh chạy, bảng tự kiểm theo tiêu chí nghiệm thu (đạt / chưa đạt / chưa kiểm được). Không nói "đã chạy tốt" nếu chưa thật sự chạy.
 5. Không tự bịa quy định thi. Thiếu dữ liệu thì để thành tùy chọn cấu hình và hỏi.
@@ -20,7 +20,7 @@ Bạn là kỹ sư trưởng game mô phỏng lái xe (Three.js, vật lý xe, t
 | `tailieu/QCVN15-2026-BCA.pdf` | Quy chuẩn sân và xe sát hạch (mục 2.1.15 và 2.3.4) |
 | `tailieu/TT108-2026-PhuLucIII-trong-hinh.pdf` | Trình tự thi trong hình, lỗi trừ điểm (bản quét) |
 | `hinh/hinh07..17.png` | Sơ đồ từng bài sát hạch trích từ quy chuẩn |
-| `tham-khao/MO_TA.md` | Mô tả từng ảnh tham khảo: ảnh nào học cái gì, không lấy cái gì. **Đọc trước khi xem ảnh.** |
+| `tham-khao/MO_TA.md` | Mô tả từng ảnh tham khảo: ảnh nào học cái gì, không lấy cái gì. **Đọc trước khi xem ảnh.** Kho mã chỉ có file này, ảnh do tôi đính kèm riêng; thiếu ảnh thì dựa vào mô tả, không đoán thêm |
 | `tham-khao/so-do-tren-cao/01..08` | Sơ đồ toàn sân và ảnh flycam sân thật: bố cục, mặt đường, vạch, công trình |
 | `tham-khao/khung-hinh/A..D` | Khung hình từ video. **Nhóm A là chuẩn hình ảnh và góc máy**; B, C, D cho HUD và cách hướng dẫn |
 | Video tham khảo (nếu tôi đính kèm) | Chuyển động xe, camera. Nếu có tiếng, nghe cách đọc thông báo và hiệu lệnh |
@@ -78,13 +78,13 @@ Kích thước hình tính từ xe của hạng đang chọn theo công thức t
 - Vạch giới hạn trắng rộng 0,1 m, cách bó vỉa ít nhất 0,1 m. Bó vỉa cao 0,15 m sơn đỏ trắng xen kẽ.
 - Chữ sơn trên đường: XUẤT PHÁT, KẾT THÚC; mũi tên chỉ hướng; biển xanh ghi tên bài ở đầu mỗi bài ("Bài 3 · Dừng và khởi hành ngang dốc").
 - Biển báo đúng hình dạng theo `hinh_hoc.*.bien`.
-- Bài dốc: dốc lên 15 m độ dốc 10%, vạch dừng cách chân dốc ít nhất 6 m, đỉnh phẳng 10 m, dốc xuống; có lan can.
+- Bài dốc: dốc lên 15 m độ dốc 10%, vạch dừng cách chân dốc ít nhất 6 m, đỉnh phẳng 10 m, dốc xuống theo `gia_dinh.doc_xuong`; có lan can.
 - Bài vệt bánh xe: hai vạch song song bên phải, rộng B1 + 0,2 m, dài a; sau đó hai góc vuông ngược chiều.
 - Bài quanh co: chữ S đúng hình 12.
 - Ghép dọc, ghép ngang: đúng hình 13, 14, 15, có biển Nơi đỗ xe.
 - Ngã tư: đèn 3 màu có đếm ngược, chu kỳ cấu hình được; vạch đi bộ; mỗi lượt đi qua ghi rõ hướng phải đi bằng bảng chỉ hướng.
 - Đường sắt: hai ray và tà vẹt, vạch dừng cách ray ngoài cùng 5 m.
-- Đổi số: đoạn thẳng tối thiểu 100 m với 3 biển cách nhau 25 m.
+- Đổi số: đoạn thẳng tối thiểu 100 m với 3 biển cách nhau 25 m; mốc thứ 2 có thêm biển tốc độ tối thiểu, mốc thứ 3 có thêm biển tốc độ tối đa (`hinh_hoc.doi_so.bien_toc_do`, hình 17).
 - Tình huống nguy hiểm: 3 đến 5 vị trí ngoài các bài; mỗi lần thi kích hoạt ngẫu nhiên (có hạt giống để phát lại được).
 
 ### 5.3 Chế độ xem sơ đồ
@@ -103,7 +103,7 @@ Dùng `xe.<hạng>.de_xuat`. Mỗi hạng một mô hình khác nhau, đúng t�
 | D2 | xe khách 29 chỗ | số sàn |
 | D | xe khách trên 40 chỗ | số sàn |
 
-Chi tiết ngoại thất: sơn bóng phản chiếu môi trường, kính, đèn pha, đèn hậu, đèn phanh, đèn lùi, xi-nhan nhấp nháy, gương gập đúng vị trí, biển "XE SÁT HẠCH", cụm đèn trên nóc 3 màu (xanh, vàng, đỏ) đổi đúng theo `den_tren_noc`. Bánh quay theo quãng đường, bánh trước lái theo góc thật. Không dùng logo, tên hãng hay mẫu xe đăng ký.
+Chi tiết ngoại thất: sơn bóng phản chiếu môi trường, kính, đèn pha, đèn hậu, đèn phanh, đèn lùi, xi-nhan nhấp nháy, gương gập đúng vị trí, biển "XE SÁT HẠCH", cụm đèn trên nóc 3 màu (xanh, vàng, đỏ) đổi đúng theo `den_tren_noc`; trong cabin có thêm đèn 2 màu xanh, đỏ theo `den_trong_xe` (thấy được ở góc ghế lái và trên HUD). Bánh quay theo quãng đường, bánh trước lái theo góc thật. Không dùng logo, tên hãng hay mẫu xe đăng ký.
 
 Mô hình dựng bằng mã hoặc GLB giấy phép CC0. Chừa sẵn khả năng thay bằng GLB đẹp hơn với tên nút: `body`, `wheel_FL`, `wheel_FR`, `wheel_RL`, `wheel_RR`, `steering_wheel`, `mirror_L`, `mirror_R`, `mirror_C`, `lamp_roof_green`, `lamp_roof_yellow`, `lamp_roof_red`.
 
@@ -135,7 +135,7 @@ Phải đạt: đánh hết lái chạy một vòng, bánh trước phía ngoài
 - Số tự động: P, R, N, D; đạp phanh mới vào được số từ P; nhả phanh ở D hoặc R thì xe bò khoảng 5–7 km/h; tự lên xuống số.
 - Dốc 10%: nhả phanh mà chưa đủ lực kéo thì **tụt dốc thật** (số sàn), phanh tay giữ được xe.
 - Phanh: đạp theo mức; phanh gấp có chúi đầu.
-- Thông số khởi điểm (tinh chỉnh cho dễ lái, để trong một file): B 1100 kg, 140 Nm, tỉ số 3,55/1,9/1,31/0,97/0,8, lùi 3,25, cầu 4,1, bán kính bánh 0,30 m. C1 4000 kg, 300 Nm, 0,38 m. C 8000 kg, 800 Nm, 0,50 m. D1 2500 kg, 330 Nm, 0,34 m. D2 4500 kg, 420 Nm, 0,39 m. D 11000 kg, 1100 Nm, 0,50 m. Tự chọn tỉ số cho xe tải, xe khách sao cho bài đổi số đạt được ở 1100–2000 vòng/phút.
+- Thông số khởi điểm (tinh chỉnh cho dễ lái, để trong một file): B 1100 kg, 140 Nm, tỉ số 3,55/1,9/1,31/0,97/0,8, lùi 3,25, cầu 4,1, bán kính bánh 0,30 m. C1 4000 kg, 300 Nm, 0,38 m. C 11000 kg (khối lượng toàn bộ, tối thiểu theo quy chuẩn), 1100 Nm, 0,50 m. D1 2500 kg, 330 Nm, 0,34 m. D2 4500 kg, 420 Nm, 0,39 m. D 11000 kg, 1100 Nm, 0,50 m. Tự chọn tỉ số cho xe tải, xe khách sao cho bài đổi số đạt được ở 1100–2000 vòng/phút.
 
 ## 8. CẢM BIẾN VÀ CHẤM ĐIỂM (phần quan trọng nhất)
 

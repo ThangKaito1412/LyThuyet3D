@@ -15,6 +15,7 @@
     "thong_bao_loi_toi_da_giay": 3,
     "thong_bao_het_bai": "Sau khi xong mỗi bài (trong 5 m hoặc dưới 3 giây): tín hiệu kết thúc, các lỗi bị trừ, số điểm còn lại, tên bài tiếp theo. Lỗi đình chỉ thông báo ngay.",
     "den_tren_noc": { "xanh": "hiệu lệnh xuất phát, thông báo đạt", "vang": "đang thực hiện sát hạch", "vang_va_do": "tình huống nguy hiểm" },
+    "den_trong_xe": { "mau": ["xanh", "do"], "xanh": "hiệu lệnh xuất phát, thông báo đạt", "do": "tình huống nguy hiểm", "nguon": "QCVN 15:2026/BCA mục 2.3.4.2.7" },
     "man_hinh_tren_xe": ["động cơ tắt/đang nổ", "tiến/lùi/dừng", "tay số", "vị trí bắt đầu và kết thúc từng bài", "bài đang thi", "thời gian từng bài và tổng", "điểm trừ từng lỗi", "tổng điểm"]
   },
 
@@ -76,7 +77,7 @@
     "ghep_doc": { "so_do": "hinh/hinh13.png", "hang": ["B", "C1"], "Ld": "a + 1.0", "Rd": "b + 0.6", "Ed": "1.2 * a", "vi_tri": "bên phải làn đường, biển Nơi đỗ xe" },
     "ghep_ngang": { "so_do": ["hinh/hinh14.png", "hinh/hinh15.png"], "B": { "Lg": "1.5 * a", "Rg": "1.25 * b" }, "C_D1_D2_D": { "Lg": "(5 / 3) * a", "Rg": "1.25 * b" }, "vi_tri": "bên phải làn đường" },
     "duong_sat": { "so_do": "hinh/hinh16.png", "vach_dung_cach_ray_ngoai_cung_toi_thieu_m": 5, "bien": ["Giao nhau với đường sắt không có rào chắn", "Nơi đường sắt giao vuông góc với đường bộ", "Dừng lại"] },
-    "doi_so": { "so_do": "hinh/hinh17.png", "duong_thang_toi_thieu_m": 100, "bien_1_cach_dau_toi_thieu_m": 20, "bien_1_den_bien_2_m": 25, "bien_2_den_bien_3_m": 25, "chu_bien": ["Bắt đầu tăng số, tăng tốc độ", "Bắt đầu giảm số, giảm tốc độ", "Kết thúc giảm số, giảm tốc độ"] },
+    "doi_so": { "so_do": "hinh/hinh17.png", "duong_thang_toi_thieu_m": 100, "bien_1_cach_dau_toi_thieu_m": 20, "bien_1_den_bien_2_m": 25, "bien_2_den_bien_3_m": 25, "chu_bien": ["Bắt đầu tăng số, tăng tốc độ", "Bắt đầu giảm số, giảm tốc độ", "Kết thúc giảm số, giảm tốc độ"], "bien_toc_do": { "tai_bien_2": "tốc độ tối thiểu cho phép", "tai_bien_3": "tốc độ tối đa cho phép", "tri_so_kmh": "hang.<hạng>.doi_so.kmh_tren (giả định dùng chung một trị số cho cả hai biển)" } },
     "tinh_huong_nguy_hiem": { "so_vi_tri": "5 (trung tâm loại 1) hoặc 3 (loại 2)", "vi_tri": "ngoài khu vực các bài" }
   },
 
@@ -172,6 +173,7 @@
     "nga_tu_khoang_dung_m": { "mac_dinh": 0.5, "ly_do": "Bài 5 ghi 500 mm ở cột bước thực hiện nhưng 1000 mm ở cột yêu cầu" },
     "coi_la_dung_khi": { "toc_do_duoi_ms": 0.05, "giu_giay": 1.0 },
     "xe_AT_bai_doi_so": "Chỉ chấm tốc độ (vượt mức quy định trong 25 m đầu rồi giảm trong 25 m sau). QCVN mục 2.1.15.11 ghi bài thay đổi số 'trừ xe sử dụng loại số tự động' còn Thông tư vẫn liệt kê bài 10 cho B số tự động.",
+    "doc_xuong": { "dai_m": 15, "do_doc_phan_tram": 10, "ly_do": "Quy chuẩn chỉ ghi dốc lên 15 m độ dốc 10% và đỉnh 10 m; lấy dốc xuống đối xứng" },
     "ngoai_pham_vi": "Hạng BE, C1E, CE, D1E, D2E, DE (hình 5 cọc chuẩn, hinh18-20) và B1, A, A1 làm sau."
   }
 }
