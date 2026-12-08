@@ -1,0 +1,20 @@
+{
+  "name": "on-thi-lai-xe-600-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ôn thi lý thuyết lái xe 600 câu với mô hình 3D",
+  "workspaces": [
+    "cau-1-600-glass"
+  ],
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "cd cau-1-600-glass && node build.mjs",
+    "lint": "node --check server.js && node --check cau-1-600-glass/build.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^4.21.2",
+    "msedge-tts": "^2.1.1"
+  }
+}

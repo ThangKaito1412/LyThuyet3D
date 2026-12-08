@@ -1,0 +1,31 @@
+{
+ "name": "Ôn thi lý thuyết 600 câu – Thầy Châu",
+ "short_name": "Lý thuyết 600",
+ "description": "Học lái cùng Thầy Châu – Dạy có tâm, lái có tầm",
+ "lang": "vi",
+ "start_url": "../../",
+ "scope": "../../",
+ "display": "standalone",
+ "background_color": "#f3efff",
+ "theme_color": "#cfc6f2",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

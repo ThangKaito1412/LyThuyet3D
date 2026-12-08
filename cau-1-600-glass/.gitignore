@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+dist.js
+*.pyc
+.venv/
+# giải nén từ assets/*.zip
+signs/
+signs2/
+signs3/
+signs4/
+# sinh bởi gen50.py
+imgs.js
+# ảnh chụp kiểm thử
+shots/
