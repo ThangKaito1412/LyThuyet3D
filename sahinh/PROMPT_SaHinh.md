@@ -20,7 +20,7 @@ Bạn là kỹ sư trưởng game mô phỏng lái xe (Three.js, vật lý xe, t
 | `tailieu/QCVN15-2026-BCA.pdf` | Quy chuẩn sân và xe sát hạch (mục 2.1.15 và 2.3.4) |
 | `tailieu/TT108-2026-PhuLucIII-trong-hinh.pdf` | Trình tự thi trong hình, lỗi trừ điểm (bản quét) |
 | `hinh/hinh07..17.png` | Sơ đồ từng bài sát hạch trích từ quy chuẩn |
-| `tham-khao/MO_TA.md` | Mô tả từng ảnh tham khảo: ảnh nào học cái gì, không lấy cái gì. **Đọc trước khi xem ảnh.** Kho mã chỉ có file này, ảnh do tôi đính kèm riêng; thiếu ảnh thì dựa vào mô tả, không đoán thêm |
+| `tham-khao/MO_TA.md` | Mô tả từng ảnh tham khảo: ảnh nào học cái gì, không lấy cái gì. **Đọc trước khi xem ảnh.** Không mở được ảnh nào thì nói rõ, dựa vào mô tả, không đoán thêm |
 | `tham-khao/so-do-tren-cao/01..08` | Sơ đồ toàn sân và ảnh flycam sân thật: bố cục, mặt đường, vạch, công trình |
 | `tham-khao/khung-hinh/A..D` | Khung hình từ video. **Nhóm A là chuẩn hình ảnh và góc máy**; B, C, D cho HUD và cách hướng dẫn |
 | Video tham khảo (nếu tôi đính kèm) | Chuyển động xe, camera. Nếu có tiếng, nghe cách đọc thông báo và hiệu lệnh |

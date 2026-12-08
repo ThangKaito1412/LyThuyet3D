@@ -19,7 +19,7 @@ Nếu mô hình bắt đầu quên yêu cầu, mở cuộc trò chuyện mới, 
 
 ## Cần biết trước
 - **Mức hình ảnh:** web trên điện thoại không đạt được độ như bản mod Euro Truck trong video. Muốn xe đẹp hơn thì mua hoặc tải mô hình GLB có giấy phép rồi thay vào (prompt đã chừa chỗ).
-- **Ảnh trong `tham-khao/`** lấy từ video và trang web của người khác, chỉ để làm mẫu cho AI. Không đưa vào app. Đã chặn đẩy ảnh lên GitHub bằng `tham-khao/.gitignore`.
+- **Ảnh trong `tham-khao/`** lấy từ video và trang web của người khác, chỉ để làm mẫu cho AI. Không đưa vào app. Ảnh đã được đưa lên GitHub theo yêu cầu; nên để kho ở chế độ Private.
 - **Quy định:** nội dung thi trong hình theo Thông tư 108/2026 áp dụng từ **01/03/2027**; trước đó theo Thông tư 12/2025. Bản Thông tư 12 mình chỉ đối chiếu qua trang luatvietnam, không có PDF gốc.
 - **Chỗ văn bản chưa rõ** (nhờ thầy xác nhận): khoảng dừng ở ngã tư 0,5 hay 1,0 m; xe số tự động chấm bài đổi số ra sao; sân thi thật đi qua ngã tư mấy lượt và theo hướng nào.
 - **Kích thước xe** trong file luật là đề xuất đạt mức tối thiểu của quy chuẩn, không phải xe của trung tâm nào.
