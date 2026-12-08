@@ -1,0 +1,177 @@
+{
+  "_nguon": {
+    "luat_tru_diem": "Phụ lục III Thông tư 108/2026/TT-BCA (nội dung sát hạch trong hình áp dụng từ 01/03/2027). Đến hết 28/02/2027 áp dụng Phụ lục IV Thông tư 12/2025/TT-BCA, đối chiếu phần trong hình thấy gần như giống nhau.",
+    "kich_thuoc": "QCVN 15:2026/BCA (ban hành kèm Thông tư 107/2026/TT-BCA)",
+    "ngay_tra_cuu": "2026-12-08",
+    "luu_y": "Các trường có tiền tố de_xuat_ hoặc nằm trong gia_dinh là lựa chọn của phần mềm, không phải quy định."
+  },
+
+  "quy_dinh_chung": {
+    "thang_diem": 100,
+    "diem_dat": 80,
+    "rpm_toi_da": 4000,
+    "dung_xe_A_toi_da_m": 0.5,
+    "bai_toi_da_giay": 120,
+    "thong_bao_loi_toi_da_giay": 3,
+    "thong_bao_het_bai": "Sau khi xong mỗi bài (trong 5 m hoặc dưới 3 giây): tín hiệu kết thúc, các lỗi bị trừ, số điểm còn lại, tên bài tiếp theo. Lỗi đình chỉ thông báo ngay.",
+    "den_tren_noc": { "xanh": "hiệu lệnh xuất phát, thông báo đạt", "vang": "đang thực hiện sát hạch", "vang_va_do": "tình huống nguy hiểm" },
+    "man_hinh_tren_xe": ["động cơ tắt/đang nổ", "tiến/lùi/dừng", "tay số", "vị trí bắt đầu và kết thúc từng bài", "bài đang thi", "thời gian từng bài và tổng", "điểm trừ từng lỗi", "tổng điểm"]
+  },
+
+  "hang": {
+    "B":  { "so_bai": 11, "phut": 18, "toc_do_kmh": 24, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_doc", "ghep_ngang", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 1, "len": 2, "kmh_tren": 24 }, "hop_so": ["AT", "MT"] },
+    "C1": { "so_bai": 10, "phut": 20, "toc_do_kmh": 20, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_doc", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 2, "len": 3, "kmh_tren": 20 }, "hop_so": ["MT"] },
+    "C":  { "so_bai": 10, "phut": 20, "toc_do_kmh": 20, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_ngang", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 2, "len": 3, "kmh_tren": 20 }, "hop_so": ["MT"] },
+    "D1": { "so_bai": 10, "phut": 15, "toc_do_kmh": 24, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_ngang", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 2, "len": 3, "kmh_tren": 24 }, "hop_so": ["MT"] },
+    "D2": { "so_bai": 10, "phut": 15, "toc_do_kmh": 24, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_ngang", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 2, "len": 3, "kmh_tren": 24 }, "hop_so": ["MT"] },
+    "D":  { "so_bai": 10, "phut": 20, "toc_do_kmh": 20, "bai": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_ngang", "duong_sat", "doi_so", "ket_thuc"], "doi_so": { "tu": 2, "len": 3, "kmh_tren": 20 }, "hop_so": ["MT"] }
+  },
+
+  "thu_tu_chay_tren_san": {
+    "ghi_chu": "Luật cho phép bài 2 đến bài 10 (hạng B) hoặc 2 đến 9 (C1, C, D1, D2, D) xếp theo mặt bằng sân. Đây là cấu hình, không viết cứng.",
+    "de_xuat_B": ["xuat_phat", "nguoi_di_bo", "doc", "vet_banh_vuong_goc", "nga_tu", "quanh_co", "ghep_doc", "duong_sat", "doi_so", "ghep_ngang", "ket_thuc"],
+    "de_xuat_C1_C_D": "theo đúng thứ tự trong hang.*.bai",
+    "de_xuat_nga_tu": "Nhiều sân thật cho xe đi qua ngã tư nhiều lần (đi thẳng, rẽ trái, rẽ phải). Cho khai báo danh sách lượt đi qua; cần đối chiếu với sân nơi học viên thi."
+  },
+
+  "ten_bai": {
+    "xuat_phat": "Xuất phát",
+    "nguoi_di_bo": "Dừng xe nhường đường cho người đi bộ",
+    "doc": "Dừng và khởi hành xe ngang dốc",
+    "vet_banh_vuong_goc": "Qua vệt bánh xe và đường vòng vuông góc",
+    "nga_tu": "Qua ngã tư có tín hiệu đèn",
+    "quanh_co": "Qua đường vòng quanh co",
+    "ghep_doc": "Ghép xe dọc vào nơi đỗ",
+    "ghep_ngang": "Ghép xe ngang vào nơi đỗ",
+    "duong_sat": "Tạm dừng ở chỗ có đường sắt chạy qua",
+    "doi_so": "Thay đổi số trên đường bằng",
+    "ket_thuc": "Kết thúc"
+  },
+
+  "ky_hieu_xe": {
+    "a": "chiều dài toàn bộ (m)",
+    "b": "chiều rộng toàn bộ (m)",
+    "B1": "chiều rộng bánh sau bên lái phụ (m), gồm cả cặp bánh đôi nếu có",
+    "Rqv": "bán kính quay vòng nhỏ nhất theo vết bánh trước phía ngoài (m)"
+  },
+
+  "xe": {
+    "ghi_chu": "min = tối thiểu theo QCVN 15:2026 mục 2.2; de_xuat = kích thước phần mềm dùng (đạt mức tối thiểu). Mô hình 3D là xe tự thiết kế, không dùng logo hay kiểu dáng đăng ký của hãng.",
+    "B":  { "loai": "ô tô con sedan 5 chỗ", "min": { "a": 4.2, "b": 1.6, "truc": 2.4, "Rqv": 4.9 }, "de_xuat": { "a": 4.43, "b": 1.73, "truc": 2.55, "Rqv": 5.1, "nhoTruoc": 0.89, "nhoSau": 0.99, "vetTruoc": 1.50, "vetSau": 1.49, "B1": 0.19, "cao": 1.48 } },
+    "C1": { "loai": "xe tải nhẹ thùng, bánh sau đôi", "min": { "a": 5.4, "b": 1.7, "truc": 2.7, "Rqv": 5.7, "khoiLuongToanBo_kg": [4000, 7500] }, "de_xuat": { "a": 6.2, "b": 2.1, "truc": 3.36, "Rqv": 6.5, "nhoTruoc": 1.10, "nhoSau": 1.74, "vetTruoc": 1.67, "vetSau": 1.52, "B1": 0.45, "cao": 2.9 } },
+    "C":  { "loai": "xe tải thùng cỡ lớn", "min": { "a": 8.0, "b": 2.2, "truc": 4.2, "Rqv": 7.2, "khoiLuongToanBo_kg": [11000, null] }, "de_xuat": { "a": 8.6, "b": 2.45, "truc": 4.7, "Rqv": 8.4, "nhoTruoc": 1.45, "nhoSau": 2.45, "vetTruoc": 2.00, "vetSau": 1.85, "B1": 0.62, "cao": 3.2 } },
+    "D1": { "loai": "xe khách 16 chỗ", "min": { "a": 5.2, "b": 1.9, "truc": 3.1, "Rqv": 6.1 }, "de_xuat": { "a": 5.9, "b": 2.04, "truc": 3.75, "Rqv": 6.5, "nhoTruoc": 1.00, "nhoSau": 1.15, "vetTruoc": 1.70, "vetSau": 1.70, "B1": 0.22, "cao": 2.4 } },
+    "D2": { "loai": "xe khách 29 chỗ", "min": { "a": 6.2, "b": 2.0, "truc": 3.1, "Rqv": 7.0 }, "de_xuat": { "a": 7.1, "b": 2.1, "truc": 3.9, "Rqv": 7.3, "nhoTruoc": 1.20, "nhoSau": 2.00, "vetTruoc": 1.72, "vetSau": 1.55, "B1": 0.46, "cao": 2.75 } },
+    "D":  { "loai": "xe khách giường ngồi trên 40 chỗ", "min": { "a": 8.9, "b": 2.4, "truc": 4.2, "Rqv": 7.9 }, "de_xuat": { "a": 10.5, "b": 2.5, "truc": 5.3, "Rqv": 9.8, "nhoTruoc": 2.20, "nhoSau": 3.00, "vetTruoc": 2.05, "vetSau": 1.85, "B1": 0.62, "cao": 3.4 } }
+  },
+
+  "hinh_hoc": {
+    "chung": { "lan_duong_rong_toi_thieu_m": 3.5, "vach_gioi_han": { "mau": "trắng", "rong_m": 0.1, "cach_bo_via_toi_thieu_m": 0.1 }, "bo_via_cao_toi_thieu_m": 0.15, "coc_chuan": { "cao_m": 1.6, "khoang_son_m": 0.15, "mau": "trắng đỏ" }, "sai_so_thi_cong": "5%", "de_xuat_vach_dung_rong_m": 0.2 },
+    "xuat_phat": { "so_do": "hinh/hinh07.png", "vach": "Vạch dừng xe vuông góc trục đường, phía trước kẻ chữ XUẤT PHÁT hoặc KẾT THÚC" },
+    "nguoi_di_bo": { "so_do": "hinh/hinh08.png", "thanh_phan": ["vạch dừng xe", "vạch đi bộ qua đường dạng vuông góc", "biển Dừng lại", "biển Đường người đi bộ cắt ngang"] },
+    "doc": { "so_do": "hinh/hinh09.png", "doc_len_dai_m": 15, "do_doc": 0.10, "vach_dung_cach_chan_doc_toi_thieu_m": 6, "dinh_doc_dai_m": 10, "bien": ["Dừng lại", "Dốc lên nguy hiểm", "Dốc xuống nguy hiểm"] },
+    "vet_banh_vuong_goc": { "so_do": "hinh/hinh10.png", "Bvb": "B1 + 0.2", "Lvb": "a", "Sv": "1.5 * a", "Lv": "2.0 * a", "Bv": "2.2 * b", "vi_tri": "vệt bánh xe nằm bên phải theo chiều chạy; sau đó là 2 góc vuông ngược chiều nhau" },
+    "nga_tu": { "so_do": "hinh/hinh11.png", "thanh_phan": ["đèn tín hiệu", "vạch dừng xe", "vạch đi bộ", "biển Hướng đi phải theo", "biển Đường giao nhau", "biển Giao nhau có tín hiệu đèn"] },
+    "quanh_co": { "so_do": "hinh/hinh12.png", "Bqc": "2.2 * b", "Rn": "Rqv + 1.2", "Rtr": "Rn - Bqc", "Sqc": "Rn + Rtr", "ghi_chu": "2 nửa vòng tròn nối ngược chiều thành chữ S; đường nối hai tâm nghiêng 45 độ theo sơ đồ" },
+    "ghep_doc": { "so_do": "hinh/hinh13.png", "hang": ["B", "C1"], "Ld": "a + 1.0", "Rd": "b + 0.6", "Ed": "1.2 * a", "vi_tri": "bên phải làn đường, biển Nơi đỗ xe" },
+    "ghep_ngang": { "so_do": ["hinh/hinh14.png", "hinh/hinh15.png"], "B": { "Lg": "1.5 * a", "Rg": "1.25 * b" }, "C_D1_D2_D": { "Lg": "(5 / 3) * a", "Rg": "1.25 * b" }, "vi_tri": "bên phải làn đường" },
+    "duong_sat": { "so_do": "hinh/hinh16.png", "vach_dung_cach_ray_ngoai_cung_toi_thieu_m": 5, "bien": ["Giao nhau với đường sắt không có rào chắn", "Nơi đường sắt giao vuông góc với đường bộ", "Dừng lại"] },
+    "doi_so": { "so_do": "hinh/hinh17.png", "duong_thang_toi_thieu_m": 100, "bien_1_cach_dau_toi_thieu_m": 20, "bien_1_den_bien_2_m": 25, "bien_2_den_bien_3_m": 25, "chu_bien": ["Bắt đầu tăng số, tăng tốc độ", "Bắt đầu giảm số, giảm tốc độ", "Kết thúc giảm số, giảm tốc độ"] },
+    "tinh_huong_nguy_hiem": { "so_vi_tri": "5 (trung tâm loại 1) hoặc 3 (loại 2)", "vi_tri": "ngoài khu vực các bài" }
+  },
+
+  "loi": {
+    "chung": [
+      { "id": "chet_may", "chu": "Xe bị chết máy", "tru": 5, "lap": "mỗi lần" },
+      { "id": "vong_tua", "chu": "Tốc độ động cơ quá 4000 vòng/phút", "tru": 5, "lap": "mỗi lần" },
+      { "id": "qua_toc_do", "chu": "Lái xe quá tốc độ quy định", "tru": 1, "lap": "cứ 3 giây", "khong_ap_dung_o_bai": ["doi_so"] },
+      { "id": "qua_tong_gio", "chu": "Quá tổng thời gian quy định", "tru": 1, "lap": "cứ 3 giây" },
+      { "id": "len_via", "chu": "Lái xe lên vỉa hè", "dinh_chi": true },
+      { "id": "tai_nan", "chu": "Xử lý tình huống không hợp lý gây tai nạn", "dinh_chi": true }
+    ],
+    "ngoai_bai": [
+      { "id": "khong_xinhan_chuyen_huong", "chu": "Chuyển hướng hoặc chuyển làn không bật xi nhan", "tru": 5, "lap": "mỗi lần" },
+      { "id": "dung_sai_cho", "chu": "Dừng xe không đúng vị trí quy định", "tru": 5, "lap": "mỗi lần" },
+      { "id": "nh_khong_phanh", "chu": "Không phanh dừng xe trong 3 giây khi có tình huống nguy hiểm", "tru": 10 },
+      { "id": "nh_khong_bat_den", "chu": "Không bật đèn báo nguy hiểm trong 5 giây", "tru": 10 },
+      { "id": "nh_khong_tat_den", "chu": "Hết tín hiệu nguy hiểm, không tắt đèn báo trước khi đi tiếp", "tru": 10 },
+      { "id": "nh_khong_thuc_hien", "chu": "Không thực hiện được các thao tác xử lý tình huống nguy hiểm", "tru": 10, "ghi_chu": "văn bản không nói rõ có cộng dồn với 3 lỗi trên không; mặc định KHÔNG cộng dồn" }
+    ],
+    "xuat_phat": [
+      { "id": "khong_day_an_toan", "chu": "Không thắt dây an toàn", "tru": 5 },
+      { "id": "khong_xinhan_trai", "chu": "Không bật đèn xi nhan trái khi xuất phát", "tru": 5 },
+      { "id": "khong_tat_xinhan", "chu": "Không tắt xi nhan trái trong khoảng 5 mét sau vạch xuất phát", "tru": 5 },
+      { "id": "xinhan_khong_kip", "chu": "Không bật và tắt xi nhan trái kịp thời", "tru": 5, "ghi_chu": "dùng khi cả bật và tắt đều sai thời điểm; không cộng chồng với 2 lỗi xi nhan ở trên" },
+      { "id": "xp_qua_20s", "chu": "Quá 20 giây từ lệnh xuất phát chưa qua vạch", "tru": 5 },
+      { "id": "xp_qua_30s", "chu": "Quá 30 giây từ lệnh xuất phát chưa qua vạch", "dinh_chi": true }
+    ],
+    "nguoi_di_bo": [
+      { "id": "khong_dung_vach", "chu": "Không dừng xe ở vạch dừng quy định", "tru": 5 },
+      { "id": "dung_chua_den", "chu": "Dừng xe chưa đến vạch dừng quy định", "tru": 5 },
+      { "id": "dung_qua", "chu": "Dừng xe quá vạch dừng quy định", "tru": 5 }
+    ],
+    "doc": [
+      { "id": "doc_khong_dung", "chu": "Không dừng xe ở vạch dừng trên dốc", "dinh_chi": true },
+      { "id": "doc_chua_den", "chu": "Dừng xe chưa đến vạch dừng trên dốc", "tru": 5 },
+      { "id": "doc_qua_vach", "chu": "Dừng xe quá vạch dừng trên dốc", "dinh_chi": true },
+      { "id": "doc_qua_30s", "chu": "Quá 30 giây từ khi dừng không khởi hành qua vạch", "dinh_chi": true },
+      { "id": "tut_doc", "chu": "Xe tụt dốc quá 500 mi-li-mét", "dinh_chi": true }
+    ],
+    "vet_banh_vuong_goc": [
+      { "id": "sai_hinh", "chu": "Đi không đúng hình của hạng xe", "dinh_chi": true },
+      { "id": "khong_qua_vet", "chu": "Bánh trước và bánh sau bên lái phụ không qua vùng vệt bánh xe", "dinh_chi": true },
+      { "id": "de_vach", "chu": "Bánh xe đè vạch giới hạn", "tru": 5, "lap": "mỗi lần chạm" },
+      { "id": "de_vach_5s", "chu": "Bánh xe đè vạch quá 5 giây", "tru": 5, "lap": "cứ 5 giây" },
+      { "id": "bai_qua_2p", "chu": "Thời gian thực hiện bài quá 2 phút", "tru": 5, "lap": "cứ 2 phút" }
+    ],
+    "nga_tu": [
+      { "id": "den_do", "chu": "Đi qua ngã tư khi đèn đỏ", "tru": 10 },
+      { "id": "dung_qua", "chu": "Dừng xe quá vạch dừng quy định", "tru": 5 },
+      { "id": "dung_chua_den", "chu": "Dừng xe chưa đến vạch dừng quy định", "tru": 5 },
+      { "id": "khong_xinhan_re", "chu": "Không bật xi nhan khi rẽ trái hoặc rẽ phải", "tru": 5 },
+      { "id": "nt_qua_20s", "chu": "Quá 20 giây từ khi đèn xanh chưa qua vạch kết thúc ngã tư", "tru": 5 },
+      { "id": "nt_qua_30s", "chu": "Quá 30 giây từ khi đèn xanh chưa qua vạch kết thúc ngã tư", "dinh_chi": true },
+      { "id": "nt_de_vach_ke", "chu": "Vi phạm vạch kẻ đường làm thiết bị báo sai trình tự bài", "dinh_chi": true }
+    ],
+    "quanh_co": [
+      { "id": "sai_hinh", "chu": "Đi không đúng hình của hạng xe", "dinh_chi": true },
+      { "id": "de_vach", "chu": "Bánh xe đè vạch giới hạn", "tru": 5, "lap": "mỗi lần chạm" },
+      { "id": "de_vach_5s", "chu": "Bánh xe đè vạch quá 5 giây", "tru": 5, "lap": "cứ 5 giây" },
+      { "id": "bai_qua_2p", "chu": "Thời gian thực hiện bài quá 2 phút", "tru": 5, "lap": "cứ 2 phút" }
+    ],
+    "ghep_doc": "dùng danh sách ghep",
+    "ghep_ngang": "dùng danh sách ghep",
+    "ghep": [
+      { "id": "sai_hinh", "chu": "Đi không đúng hình của hạng xe", "dinh_chi": true },
+      { "id": "de_vach", "chu": "Bánh xe đè vạch giới hạn", "tru": 5, "lap": "mỗi lần chạm" },
+      { "id": "de_vach_5s", "chu": "Bánh xe đè vạch quá 5 giây", "tru": 5, "lap": "cứ 5 giây" },
+      { "id": "ghep_sai_vi_tri", "chu": "Ghép xe không đúng vị trí: thân xe đã nằm trong khu vực nhưng không có tín hiệu báo kết thúc", "tru": 5 },
+      { "id": "chua_ghep_duoc", "chu": "Chưa ghép được xe vào nơi đỗ: còn một phần thân xe ở ngoài", "dinh_chi": true },
+      { "id": "bai_qua_2p", "chu": "Thời gian thực hiện bài quá 2 phút", "tru": 5, "lap": "cứ 2 phút" }
+    ],
+    "duong_sat": [
+      { "id": "khong_dung_vach", "chu": "Không dừng xe ở vạch dừng quy định", "tru": 5 },
+      { "id": "dung_chua_den", "chu": "Dừng xe chưa đến vạch dừng quy định", "tru": 5 },
+      { "id": "dung_qua", "chu": "Dừng xe quá vạch dừng quy định", "tru": 5 }
+    ],
+    "doi_so": [
+      { "id": "khong_doi_so", "chu": "Không thay đổi số theo quy định", "tru": 5 },
+      { "id": "khong_doi_toc_do", "chu": "Không thay đổi tốc độ theo quy định", "tru": 5 },
+      { "id": "sai_so_va_toc_do", "chu": "Không thay đổi đúng số và đúng tốc độ", "tru": 5 },
+      { "id": "bai_qua_2p", "chu": "Thời gian thực hiện bài quá 2 phút", "tru": 5, "lap": "cứ 2 phút" }
+    ],
+    "ket_thuc": [
+      { "id": "khong_qua_vach_kt", "chu": "Không qua vạch kết thúc", "dinh_chi": true },
+      { "id": "khong_xinhan_phai", "chu": "Không bật xi nhan phải khi qua vạch kết thúc", "tru": 5 },
+      { "id": "duoi_80", "chu": "Điểm sát hạch dưới 80", "dinh_chi": true }
+    ]
+  },
+
+  "gia_dinh": {
+    "ghi_chu": "Chỗ văn bản không nói rõ; để thành tùy chọn trong cài đặt, cần giáo viên xác nhận.",
+    "nga_tu_khoang_dung_m": { "mac_dinh": 0.5, "ly_do": "Bài 5 ghi 500 mm ở cột bước thực hiện nhưng 1000 mm ở cột yêu cầu" },
+    "coi_la_dung_khi": { "toc_do_duoi_ms": 0.05, "giu_giay": 1.0 },
+    "xe_AT_bai_doi_so": "Chỉ chấm tốc độ (vượt mức quy định trong 25 m đầu rồi giảm trong 25 m sau). QCVN mục 2.1.15.11 ghi bài thay đổi số 'trừ xe sử dụng loại số tự động' còn Thông tư vẫn liệt kê bài 10 cho B số tự động.",
+    "ngoai_pham_vi": "Hạng BE, C1E, CE, D1E, D2E, DE (hình 5 cọc chuẩn, hinh18-20) và B1, A, A1 làm sau."
+  }
+}
