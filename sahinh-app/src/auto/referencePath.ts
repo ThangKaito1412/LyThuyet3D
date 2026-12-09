@@ -177,6 +177,11 @@ export function buildStation4ReferencePath(layout: CourseLayout, spec: VehicleSp
   const st4 = layout.stations.find((s) => s.id === 'vet_banh_vuong_goc');
   if (!st4) return [];
 
+  // Bố cục SVG có hình học làn chữ Z riêng bám theo map-world.json -> dùng đúng tuyến đã tính mượt theo mép cỏ
+  if (layout.layoutKind === 'svg' && st4.referencePath.length >= 2) {
+    return st4.referencePath.map((p) => ({ ...p }));
+  }
+
   const origin = st4.entryPose;
   const wt = layout.wheelTrackZone;
   const wtStartLocal = worldToLocal(origin, wt.start);
@@ -262,6 +267,12 @@ export function buildStationReferencePath(
   const st = layout.stations.find((s) => s.id === stationId);
   if (!st) return [];
 
+  // Trên bản đồ SVG, tuyến Bài 6 đã bao gồm sẵn đoạn vào hành lang và đoạn thoát chữ S nên dùng trực tiếp,
+  // không kéo dài mù 2 m / 4,5 m khiến đường cắt ngang đảo cỏ.
+  if (layout.layoutKind === 'svg' && stationId === 'quanh_co' && st.referencePath.length >= 2) {
+    return st.referencePath.map((p) => ({ ...p }));
+  }
+
   if (stationId === 'ghep_doc') {
     const zone = layout.parkingZones.find((z) => z.stationId === 'ghep_doc');
     if (zone) {
@@ -270,6 +281,18 @@ export function buildStationReferencePath(
       const exitLoc = worldToLocal(origin, st.exitPose);
       const Ed = st.measuredDimensions.Ed ?? 1.2 * spec.dimensions.length;
       const vApp = -(Ed * 0.5 - spec.dimensions.width * 0.5 - 0.36);
+      const isReverseExit = Math.cos(st.exitPose.yaw - origin.yaw) < -0.5;
+      if (isReverseExit) {
+        return [
+          localToWorld(origin, -1.0, 0),
+          localToWorld(origin, bayLoc.u * 0.5, -vApp),
+          localToWorld(origin, bayLoc.u + 1.6, -vApp - 1.0),
+          zone.center,
+          localToWorld(origin, bayLoc.u, 0),
+          { x: st.exitPose.x, z: st.exitPose.z },
+          localToWorld(st.exitPose, 3.0, 0),
+        ];
+      }
       return [
         localToWorld(origin, -1.0, 0),
         localToWorld(origin, bayLoc.u * 0.5, vApp),

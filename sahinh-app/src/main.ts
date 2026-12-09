@@ -17,9 +17,9 @@ import type {
   TransmissionType,
   WeatherPreset,
 } from './core/types';
-import { buildCourse } from './course/builder';
+import { createCourseLayout } from './course/buildFromSvg';
 import { TrafficLightController } from './course/trafficLight';
-import type { StationBlock, StationId } from './course/types';
+import type { CourseLayoutKind, StationBlock, StationId } from './course/types';
 import { InputController } from './input/controller';
 import { ExamEngine, type ExamStepOutput, type FaultRecord } from './rules/examEngine';
 import { Phase1Hud } from './ui/hud';
@@ -103,12 +103,19 @@ function bootstrap(): void {
   }
 
   // 1. Dựng bối cảnh 3D (trời mây PMREM + 4 thời tiết + 4 mức đồ họa tự động) & sân 11 bài Hạng B
+  // Hỗ trợ tham số URL `?layout=svg` / `?layout=qcvn` hoặc cấu hình lưu trong Cài đặt (mặc định 'svg')
+  const urlLayoutParam = new URLSearchParams(window.location.search).get('layout');
+  const activeCourseLayout: CourseLayoutKind =
+    urlLayoutParam === 'svg' || urlLayoutParam === 'qcvn'
+      ? urlLayoutParam
+      : store.settings.courseLayout;
+
   const sceneCtx = createSceneContext(
     appRoot,
     store.settings.graphicsQuality,
     store.settings.weather,
   );
-  const layout = buildCourse('B');
+  const layout = createCourseLayout('B', { layout: activeCourseLayout });
   const courseVisual = buildCourse3D(layout, sceneCtx.maxAnisotropy);
   sceneCtx.scene.add(courseVisual.root);
 
@@ -283,7 +290,7 @@ function bootstrap(): void {
       store.settings.showHudMirrorsInCockpit,
       inRev,
     );
-    appRoot.classList.toggle('mirrors-top-left', Boolean(cachedMirrorRects.left));
+    appRoot.classList.remove('mirrors-top-left');
     appRoot.classList.toggle('mirrors-top-center', Boolean(cachedMirrorRects.center));
     mirrorRectsDirty = false;
   };
@@ -305,7 +312,10 @@ function bootstrap(): void {
     });
     hud.setCollapsed(mobileCompact ? mobileAdvisorCollapsed : hudCollapsed, mobileCompact);
     hud.setCurrentStation(activeStation);
-    settingsModal.sync(store.settings, appMode === 'practice' || appMode === 'coach');
+    settingsModal.sync(
+      { ...store.settings, courseLayout: activeCourseLayout },
+      appMode === 'practice' || appMode === 'coach',
+    );
     input.touch.setVisible(touchVisible && appMode !== 'demo');
     input.touch.setTransmission(physics.state.transmission);
     input.touch.setEasyMode(store.settings.easyMode);
@@ -699,6 +709,18 @@ function bootstrap(): void {
 
   // 6. Hộp thoại Cài đặt GĐ5 toàn diện
   const settingsModal = new SettingsModal(appRoot, {
+    onChangeCourseLayout: (nextLayout) => {
+      if (nextLayout === activeCourseLayout) return;
+      store.settings.courseLayout = nextLayout;
+      persistSettings();
+      const nextUrl = new URL(window.location.href);
+      if (nextLayout === 'qcvn') {
+        nextUrl.searchParams.delete('layout');
+      } else {
+        nextUrl.searchParams.set('layout', nextLayout);
+      }
+      window.location.href = nextUrl.toString();
+    },
     onChangeGraphicsQuality: applyQuality,
     onChangeWeather: applyWeather,
     onChangeMirrors: updateMirrors,
@@ -771,6 +793,35 @@ function bootstrap(): void {
       spawnPracticeAtStation(st);
     },
     onFlyToFault: flyToFault,
+    onBlinker: (dir) => {
+      sfx.unlock();
+      const next = physics.state.blinker === dir ? 0 : dir;
+      physics.setBlinker(next);
+      events.emit('notice', {
+        text: next === -1 ? 'Bật xi-nhan TRÁI' : next === 1 ? 'Bật xi-nhan PHẢI' : 'Đã tắt xi-nhan',
+        tone: 'info',
+      });
+    },
+    onToggleHazard: () => {
+      sfx.unlock();
+      const on = physics.toggleHazard();
+      events.emit('notice', {
+        text: on ? 'Đã bật đèn cảnh báo nguy hiểm ▲' : 'Đã tắt đèn cảnh báo nguy hiểm ▲',
+        tone: on ? 'warn' : 'ok',
+      });
+    },
+    onToggleHandbrake: () => {
+      sfx.unlock();
+      handleToggleHandbrake();
+    },
+    onToggleSeatbelt: () => {
+      sfx.unlock();
+      handleToggleSeatbelt();
+    },
+    onToggleEngine: () => {
+      sfx.unlock();
+      handleToggleEngine();
+    },
     onClose: () => {},
   });
 

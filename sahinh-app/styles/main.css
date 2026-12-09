@@ -564,28 +564,47 @@ body,
 }
 
 .lamp {
+  appearance: none;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-family: inherit;
   text-align: center;
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 4px;
+  padding: 5px 4px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.06);
-  color: #64748b;
+  color: #94a3b8;
   white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+}
+
+.lamp:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(148, 163, 184, 0.42);
+  color: #f8fafc;
+}
+
+.lamp:active {
+  transform: scale(0.96);
 }
 
 .lamp.on-amber {
   background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(251, 191, 36, 0.48);
   color: #fde68a;
 }
 
 .lamp.on-red {
   background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.5);
   color: #fecaca;
 }
 
 .lamp.on-green {
   background: rgba(34, 197, 94, 0.24);
+  border-color: rgba(74, 222, 128, 0.45);
   color: #bbf7d0;
 }
 
@@ -2155,11 +2174,13 @@ body,
   pointer-events: none;
 }
 
+/* Gương trái & gương phải đặt phía dưới hai bên để dễ liếc vạch vàng bánh sau, gương giữa ở trên */
 .mirror-pos-left {
-  top: max(10px, env(safe-area-inset-top));
+  top: auto;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
   left: max(12px, env(safe-area-inset-left));
-  width: clamp(168px, 16vw, 232px);
-  height: clamp(104px, 10vw, 136px);
+  width: clamp(164px, 15.5vw, 218px);
+  height: clamp(106px, 9.8vw, 136px);
 }
 
 .mirror-pos-center {
@@ -2167,36 +2188,32 @@ body,
   left: 50%;
   transform: translateX(-50%);
   width: clamp(206px, 21vw, 286px);
-  height: clamp(86px, 8vw, 110px);
+  height: clamp(84px, 7.8vw, 108px);
 }
 
 .mirror-pos-right {
-  top: max(10px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  width: clamp(168px, 16vw, 232px);
-  height: clamp(104px, 10vw, 136px);
+  top: auto;
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px);
+  right: calc(max(12px, env(safe-area-inset-right)) + 288px);
+  width: clamp(164px, 15.5vw, 218px);
+  height: clamp(106px, 9.8vw, 136px);
 }
 
 .mirror-pos-rear {
   right: max(12px, env(safe-area-inset-right));
-  top: calc(max(10px, env(safe-area-inset-top)) + clamp(112px, 10.8vw, 144px));
+  top: max(10px, env(safe-area-inset-top));
   width: clamp(168px, 16vw, 224px);
   height: clamp(114px, 10.6vw, 144px);
 }
 
-/* Đẩy thanh tiêu đề trên trái xuống gọn gàng dưới gương trái nếu gương đang mở */
 .hud-top-left {
   top: max(10px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
   z-index: 24;
 }
 
-#app.mirrors-top-left .hud-top-left {
-  top: calc(max(10px, env(safe-area-inset-top)) + clamp(112px, 10.8vw, 144px));
-}
-
 #app.mirrors-top-center .hud-center-stack {
-  top: calc(max(10px, env(safe-area-inset-top)) + clamp(94px, 8.6vw, 118px));
+  top: calc(max(10px, env(safe-area-inset-top)) + clamp(92px, 8.4vw, 116px));
 }
 
 .hud-btn-compact {
@@ -2718,6 +2735,7 @@ body,
 
 #app.is-mobile-landscape .mirror-pos-left {
   top: calc(max(6px, env(safe-area-inset-top)) + 38px);
+  bottom: auto;
   left: max(8px, env(safe-area-inset-left));
   width: 108px;
   height: 64px;
@@ -2726,6 +2744,7 @@ body,
 
 #app.is-mobile-landscape .mirror-pos-right {
   top: calc(max(6px, env(safe-area-inset-top)) + 38px);
+  bottom: auto;
   right: max(8px, env(safe-area-inset-right));
   width: 108px;
   height: 64px;

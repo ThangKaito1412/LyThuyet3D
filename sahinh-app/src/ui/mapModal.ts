@@ -86,7 +86,7 @@ export class SchematicMapModal {
         <div class="map-head">
           <div class="map-head-title">
             <h2>Sơ đồ toàn sân · Hạng ${layout.cls}</h2>
-            <span>${layout.stations.length} bài sát hạch theo QCVN 15:2026</span>
+            <span>${layout.layoutKind === 'svg' ? `${layout.stations.length} bài sát hạch · Bố cục sơ đồ SVG` : `${layout.stations.length} bài sát hạch theo QCVN 15:2026`}</span>
           </div>
           <div class="map-head-actions">
             <button type="button" class="hud-btn active" data-map="dim">Kích thước (m)</button>
@@ -380,46 +380,17 @@ export class SchematicMapModal {
     const fb = this.layout.fenceBounds;
     const fMin = this.worldToScreen({ x: fb.minX, z: fb.minZ });
     const fMax = this.worldToScreen({ x: fb.maxX, z: fb.maxZ });
+    const isSvgLayout = this.layout.layoutKind === 'svg';
     ctx.fillStyle = '#252c36';
     ctx.fillRect(fMin.x, fMin.y, fMax.x - fMin.x, fMax.y - fMin.y);
 
-    // Các sân bê tông sáng (Bài 4, 7, 10)
-    ctx.fillStyle = '#363f4c';
+    // Các sân nền bê tông chữ nhật (Bài 4, 7, 10, 11)
+    ctx.fillStyle = isSvgLayout ? '#5a6575' : '#363f4c';
     for (const pad of this.layout.concretePads) {
       const pMin = this.worldToScreen({ x: pad.bounds.minX, z: pad.bounds.minZ });
       const pMax = this.worldToScreen({ x: pad.bounds.maxX, z: pad.bounds.maxZ });
       ctx.fillRect(pMin.x, pMin.y, pMax.x - pMin.x, pMax.y - pMin.y);
     }
-
-    // Các đảo cỏ nổi viền vàng
-    for (const isl of this.layout.grassPolygons) {
-      ctx.beginPath();
-      for (const ring of [isl.outer, ...isl.holes]) {
-        ring.forEach((p, idx) => {
-          const s = this.worldToScreen(p);
-          if (idx === 0) ctx.moveTo(s.x, s.y);
-          else ctx.lineTo(s.x, s.y);
-        });
-        ctx.closePath();
-      }
-      ctx.fillStyle = '#24452b';
-      ctx.fill('evenodd');
-      ctx.strokeStyle = '#ca9a2e';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
-    // Bãi xe chờ góc Tây Nam
-    const wl = this.layout.waitingLot;
-    const wMin = this.worldToScreen({ x: wl.minX, z: wl.minZ });
-    const wMax = this.worldToScreen({ x: wl.maxX, z: wl.maxZ });
-    ctx.fillStyle = '#1d242e';
-    ctx.fillRect(wMin.x, wMin.y, wMax.x - wMin.x, wMax.y - wMin.y);
-
-    // Viền hàng rào chu vi sân
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(fMin.x, fMin.y, fMax.x - fMin.x, fMax.y - fMin.y);
 
     // Lưới tọa độ 10 m mờ
     ctx.strokeStyle = 'rgba(255,255,255,0.045)';
@@ -468,6 +439,54 @@ export class SchematicMapModal {
       strokePoly(r.points, r.width * t.scale, '#3b424d');
     }
 
+    // 1b. Nền bê tông dạng đa giác (4 đoạn đường chữ S trên sơ đồ SVG)
+    if (this.layout.concretePolygons && this.layout.concretePolygons.length > 0) {
+      for (const poly of this.layout.concretePolygons) {
+        if (poly.outer.length < 3) continue;
+        ctx.beginPath();
+        for (const ring of [poly.outer, ...(poly.holes ?? [])]) {
+          ring.forEach((p, idx) => {
+            const s = this.worldToScreen(p);
+            if (idx === 0) ctx.moveTo(s.x, s.y);
+            else ctx.lineTo(s.x, s.y);
+          });
+          ctx.closePath();
+        }
+        ctx.fillStyle = '#6c7786';
+        ctx.fill('evenodd');
+      }
+    }
+
+    // 1c. Các đảo cỏ nổi viền vàng (vẽ đè trên nền nhựa giống độ cao 3D y=0,14 và sơ đồ SVG)
+    for (const isl of this.layout.grassPolygons) {
+      ctx.beginPath();
+      for (const ring of [isl.outer, ...isl.holes]) {
+        ring.forEach((p, idx) => {
+          const s = this.worldToScreen(p);
+          if (idx === 0) ctx.moveTo(s.x, s.y);
+          else ctx.lineTo(s.x, s.y);
+        });
+        ctx.closePath();
+      }
+      ctx.fillStyle = '#24452b';
+      ctx.fill('evenodd');
+      ctx.strokeStyle = '#ca9a2e';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Bãi xe chờ góc Tây Nam
+    const wl = this.layout.waitingLot;
+    const wMin = this.worldToScreen({ x: wl.minX, z: wl.minZ });
+    const wMax = this.worldToScreen({ x: wl.maxX, z: wl.maxZ });
+    ctx.fillStyle = isSvgLayout ? 'rgba(30, 41, 59, 0.35)' : '#1d242e';
+    ctx.fillRect(wMin.x, wMin.y, wMax.x - wMin.x, wMax.y - wMin.y);
+
+    // Viền hàng rào chu vi sân
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(fMin.x, fMin.y, fMax.x - fMin.x, fMax.y - fMin.y);
+
     // Dốc 10% Bài 3 tô màu nổi nhẹ để dễ nhận diện trên sơ đồ
     const ramp = this.layout.ramp;
     const rampEnd = {
@@ -476,10 +495,28 @@ export class SchematicMapModal {
     };
     strokePoly([ramp.startCenter, rampEnd], ramp.roadWidth * t.scale, '#4b5563');
 
+    // 1d. Vạch đi bộ (Bài 2 & 4 nhánh Ngã tư)
+    for (const cw of this.layout.crosswalks) {
+      const sp = this.worldToScreen(cw.center);
+      const cwW = cw.roadWidth * t.scale;
+      const cwD = cw.depth * t.scale;
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.rotate(-cw.yaw);
+      const stripes = 5;
+      const step = cwW / (stripes * 2 - 1);
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.8)';
+      for (let i = 0; i < stripes; i++) {
+        const sx = -cwW * 0.5 + i * step * 2;
+        ctx.fillRect(sx, -cwD * 0.5, step, cwD);
+      }
+      ctx.restore();
+    }
+
     // 2. Ô đỗ ghép dọc / ghép ngang
     for (const pz of this.layout.parkingZones) {
       ctx.save();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
       ctx.beginPath();
       pz.corners.forEach((c, i) => {
         const sp = this.worldToScreen(c);
@@ -517,7 +554,7 @@ export class SchematicMapModal {
       strokePoly(c.points, Math.max(1.3, c.width * t.scale), 'rgba(214, 219, 226, 0.72)');
     }
     for (const c of this.layout.curbLines) {
-      strokePoly(c.points, Math.max(1.4, c.width * t.scale), 'rgba(226, 232, 240, 0.85)');
+      strokePoly(c.points, Math.max(1.2, c.width * t.scale), isSvgLayout ? 'rgba(234, 179, 8, 0.85)' : 'rgba(226, 232, 240, 0.85)');
     }
     for (const l of this.layout.auxiliaryMarkings) {
       const col = l.kind === 'wheel_track' ? '#fde047' : 'rgba(248, 250, 252, 0.65)';
@@ -558,7 +595,7 @@ export class SchematicMapModal {
       );
     }
 
-    // Vạch dừng trắng & ray đường sắt
+    // Vạch dừng trắng & cặp vạch dừng vàng-trắng ở ngã tư Bài 5
     for (const sl of this.layout.stopLines) {
       const lx = Math.cos(sl.yaw) * sl.roadWidth * 0.5;
       const lz = -Math.sin(sl.yaw) * sl.roadWidth * 0.5;
@@ -568,8 +605,28 @@ export class SchematicMapModal {
           { x: sl.center.x + lx, z: sl.center.z + lz },
         ],
         Math.max(2, sl.lineWidth * t.scale),
-        '#ffffff',
+        sl.color === 'yellow' ? '#fde047' : '#ffffff',
       );
+      if (sl.secondaryWhiteCenter) {
+        strokePoly(
+          [
+            { x: sl.secondaryWhiteCenter.x - lx, z: sl.secondaryWhiteCenter.z - lz },
+            { x: sl.secondaryWhiteCenter.x + lx, z: sl.secondaryWhiteCenter.z + lz },
+          ],
+          Math.max(2, sl.lineWidth * t.scale),
+          '#ffffff',
+        );
+      }
+    }
+    for (const pole of this.layout.intersection.poles) {
+      const sp = this.worldToScreen(pole.position);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
     }
     const rail = this.layout.railCrossing;
     const rLx = Math.cos(rail.yaw) * (rail.roadWidth * 0.5 + 3);

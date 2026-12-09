@@ -13,6 +13,7 @@
     "test:p4": "node tests/phase4.test.mjs",
     "test:p5": "node tests/phase5.test.mjs",
     "typecheck": "tsc --noEmit",
-    "test:svgmap": "node tests/svgmap.test.mjs"
+    "test:svgmap": "node tests/svgmap.test.mjs",
+    "test:svglayout": "node tests/svgLayout.test.mjs"
   }
 }

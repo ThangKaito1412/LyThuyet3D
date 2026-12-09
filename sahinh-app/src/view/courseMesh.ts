@@ -131,7 +131,7 @@ function createGrassTexture(maxAnisotropy: number): THREE.CanvasTexture {
 }
 
 function createCurbStripeTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  // Bờ bó vỉa bê tông đúc sẵn bản dày sơn luân phiên đỏ - trắng (mỗi khối 1 m, có vân bê tông, khe vữa và vát cạnh bắt sáng)
+  // Bờ bó vỉa bê tông đúc sẵn sơn luân phiên đỏ - trắng (mỗi khối 1 m, sắc độ đồng nhất giữa thành đứng và mặt đỉnh, khe vữa đối xứng 2 bên)
   const w = 512;
   const h = 128;
   const c = document.createElement('canvas');
@@ -139,59 +139,52 @@ function createCurbStripeTexture(maxAnisotropy: number): THREE.CanvasTexture {
   c.height = h;
   const ctx = c.getContext('2d')!;
 
-  // Khối 1 (0..256): Sơn đỏ giao thông trên nền bê tông có chuyển sắc sáng từ chân lên đỉnh
+  // Khối 1 (0..256): Sơn đỏ giao thông đồng màu ổn định ở nửa trên & đỉnh, chỉ tối nhẹ sát chân vỉa
   const redGrad = ctx.createLinearGradient(0, h, 0, 0);
-  redGrad.addColorStop(0, '#8f1d1d');
-  redGrad.addColorStop(0.26, '#c12626');
-  redGrad.addColorStop(0.76, '#d62f2f');
-  redGrad.addColorStop(0.92, '#e24646');
-  redGrad.addColorStop(1, '#cf3232');
+  redGrad.addColorStop(0, '#a62020');
+  redGrad.addColorStop(0.18, '#cf2929');
+  redGrad.addColorStop(0.75, '#d72f2f');
+  redGrad.addColorStop(1, '#d72f2f');
   ctx.fillStyle = redGrad;
   ctx.fillRect(0, 0, w * 0.5, h);
 
-  // Khối 2 (256..512): Sơn trắng bê tông hơi ngà thực tế (không chói giả)
+  // Khối 2 (256..512): Sơn trắng bê tông đồng màu ổn định, không bị loang xám trên mặt đỉnh
   const whiteGrad = ctx.createLinearGradient(0, h, 0, 0);
-  whiteGrad.addColorStop(0, '#aeb6c0');
-  whiteGrad.addColorStop(0.26, '#dce2e9');
-  whiteGrad.addColorStop(0.76, '#eef2f6');
-  whiteGrad.addColorStop(0.92, '#f8fafc');
-  whiteGrad.addColorStop(1, '#e4e9f0');
+  whiteGrad.addColorStop(0, '#c3cad3');
+  whiteGrad.addColorStop(0.18, '#e6ebf0');
+  whiteGrad.addColorStop(0.75, '#f1f5f9');
+  whiteGrad.addColorStop(1, '#f1f5f9');
   ctx.fillStyle = whiteGrad;
   ctx.fillRect(w * 0.5, 0, w * 0.5, h);
 
-  // Hạt cát & lỗ rỗ bê tông đúc phủ lên cả mảng đỏ và trắng để rõ chất liệu bê tông dày
+  // Hạt cát bê tông đúc mịn phủ đều tạo chất liệu thật nhưng không làm lệch màu giữa các mặt
   let seed = 7919;
   const rand = (): number => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (let i = 0; i < 6800; i++) {
+  for (let i = 0; i < 4200; i++) {
     const x = Math.floor(rand() * w);
     const y = Math.floor(rand() * h);
-    const bright = rand() > 0.52;
-    const alpha = 0.08 + rand() * 0.16;
+    const bright = rand() > 0.5;
+    const alpha = 0.04 + rand() * 0.08;
     ctx.fillStyle = bright ? `rgba(255,255,255,${alpha.toFixed(2)})` : `rgba(22,26,34,${alpha.toFixed(2)})`;
-    ctx.fillRect(x, y, rand() > 0.68 ? 2 : 1, rand() > 0.68 ? 2 : 1);
+    ctx.fillRect(x, y, rand() > 0.7 ? 2 : 1, rand() > 0.7 ? 2 : 1);
   }
 
-  // Khe vữa nối giữa 2 khối bê tông đúc sẵn (tại x = 0 và x = 256) tạo cảm giác từng cục vỉa dày
-  for (const seamX of [0, 256]) {
-    ctx.fillStyle = 'rgba(26, 30, 38, 0.78)';
-    ctx.fillRect(seamX, 0, 5, h);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-    ctx.fillRect(seamX + 5, 0, 3, h);
-  }
+  // Khe vữa mảnh đặt ĐỐI XỨNG quanh đúng ranh giới x = 0 (510..512 và 0..2) và x = 256 (254..258)
+  // giúp ranh giới đỏ-trắng thẳng tắp tuyệt đối trên cả mặt đứng, mép vát lẫn mặt đỉnh ở mọi góc nhìn
+  ctx.fillStyle = 'rgba(26, 30, 38, 0.58)';
+  ctx.fillRect(0, 0, 2, h);
+  ctx.fillRect(w - 2, 0, 2, h);
+  ctx.fillRect(w * 0.5 - 2, 0, 4, h);
 
-  // Dải bóng ố chân vỉa tiếp giáp nhựa đường tăng độ bám nền 3D
-  const footGrad = ctx.createLinearGradient(0, h, 0, h - 26);
-  footGrad.addColorStop(0, 'rgba(18, 22, 30, 0.58)');
+  // Dải bóng tiếp đất rất mảnh chỉ nằm ở chân vỉa (v = 0..0.12), không bao giờ lan lên mặt đỉnh
+  const footGrad = ctx.createLinearGradient(0, h, 0, h - 16);
+  footGrad.addColorStop(0, 'rgba(18, 22, 30, 0.42)');
   footGrad.addColorStop(1, 'rgba(18, 22, 30, 0)');
   ctx.fillStyle = footGrad;
-  ctx.fillRect(0, h - 26, w, 26);
-
-  // Đường vát cạnh trên bắt sáng mặt trời
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.fillRect(0, 12, w, 6);
+  ctx.fillRect(0, h - 16, w, 16);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -323,9 +316,10 @@ function buildMergedRibbonGeometry(
 }
 
 /**
- * Xây lưới 3D cho toàn bộ bó vỉa bậc bê tông cao 0,20 m (có mép vát trên, ghép góc miter liền mạch không hở khe, có nắp bịt 2 đầu).
+ * Xây lưới 3D cho toàn bộ bó vỉa bậc bê tông cao >= 0,22 m (có mép vát trên, ghép góc miter liền mạch,
+ * tọa độ UV u đồng bộ tuyệt đối 100% giữa mặt đứng trái, mép vát trái, mặt đỉnh, mép vát phải và mặt đứng phải).
  */
-function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
+export function buildMergedCurbsGeometry(curbs: CurbLine[], minWidth = 0.6): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
@@ -346,68 +340,93 @@ function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
     positions.push(...p0, ...p1, ...p2, ...p3);
     normals.push(...n, ...n, ...n, ...n);
     uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    // Thứ tự đỉnh ngược chiều kim đồng hồ khi nhìn từ NGOÀI vào (pháp tuyến hình học hướng ra ngoài) -> mặt ngoài của tường vỉa
-    // không bị cắt (backface culling). Trước đây đảo ngược nên nhìn từ ngoài vào thấy xuyên qua tường.
+    // Thứ tự đỉnh ngược chiều kim đồng hồ khi nhìn từ ngoài vào để pháp tuyến luôn hướng ra ngoài
     indices.push(vBase, vBase + 2, vBase + 1, vBase, vBase + 3, vBase + 2);
     vBase += 4;
+  };
+
+  const computeMiter = (l1: Vec2, l2: Vec2): { dir: Vec2; scale: number } => {
+    const bx = l1.x + l2.x;
+    const bz = l1.z + l2.z;
+    const bLen = Math.hypot(bx, bz);
+    if (bLen < 1e-4) {
+      return { dir: l1, scale: 1 };
+    }
+    const ux = bx / bLen;
+    const uz = bz / bLen;
+    const cosH = Math.max(0.42, ux * l1.x + uz * l1.z);
+    return { dir: { x: ux, z: uz }, scale: Math.min(1.85, 1 / cosH) };
   };
 
   for (const curb of curbs) {
     const rawPts = curb.points;
     if (rawPts.length < 2) continue;
 
-    // Lọc các điểm trùng lặp quá gần để pháp tuyến góc nối luôn chuẩn xác
+    // Lọc các điểm trùng lặp quá gần để pháp tuyến góc nối luôn chuẩn xác và không bị gập lưới
     const pts: Vec2[] = [rawPts[0]];
     for (let i = 1; i < rawPts.length; i++) {
       const prev = pts[pts.length - 1];
-      if (Math.hypot(rawPts[i].x - prev.x, rawPts[i].z - prev.z) > 0.03) {
+      const isLast = i === rawPts.length - 1;
+      const dist = Math.hypot(rawPts[i].x - prev.x, rawPts[i].z - prev.z);
+      if (dist > 0.14 || (isLast && dist > 0.03)) {
         pts.push(rawPts[i]);
       }
     }
     if (pts.length < 2) continue;
 
-    const hwBase = Math.max(curb.width, 0.6) * 0.5;
+    const hwBase = Math.max(curb.width, minWidth) * 0.5;
     const hwTop = hwBase * 0.78;
     const hTop = Math.max(curb.height, 0.22);
     const hVert = hTop * 0.74;
 
     const n = pts.length;
+    const isClosed = n >= 4 && Math.hypot(pts[n - 1].x - pts[0].x, pts[n - 1].z - pts[0].z) < 0.08;
+
     const segLeft: Vec2[] = [];
+    const segLen: number[] = [];
     const cumDist: number[] = [0];
     for (let i = 0; i < n - 1; i++) {
       const dx = pts[i + 1].x - pts[i].x;
       const dz = pts[i + 1].z - pts[i].z;
       const len = Math.hypot(dx, dz) || 1;
       segLeft.push({ x: dz / len, z: -dx / len });
+      segLen.push(len);
       cumDist.push(cumDist[i] + len);
     }
 
-    // Tính vector dịch ngang (miter) tại từng đỉnh để góc vuông & đường cong liền khít 100%
+    // Giới hạn miter an toàn theo chiều dài 2 đoạn kề nhau để góc cong hẹp không bao giờ bị gập lồi/lõm
+    const safeMiter = (l1: Vec2, l2: Vec2, len1: number, len2: number): { dir: Vec2; scale: number } => {
+      const m = computeMiter(l1, l2);
+      const minSeg = Math.min(len1, len2);
+      const maxBySeg = Math.max(1.0, (minSeg * 0.48) / Math.max(hwBase, 0.05));
+      return { dir: m.dir, scale: Math.min(m.scale, maxBySeg) };
+    };
+
+    // Tính vector dịch ngang (miter) tại từng đỉnh để góc vuông, đường cong và vòng khép kín liền khít 100%
     const miterDir: Vec2[] = [];
     const miterScale: number[] = [];
+    const closingMiter = isClosed ? safeMiter(segLeft[n - 2], segLeft[0], segLen[n - 2], segLen[0]) : null;
     for (let i = 0; i < n; i++) {
       if (i === 0) {
-        miterDir.push(segLeft[0]);
-        miterScale.push(1);
-      } else if (i === n - 1) {
-        miterDir.push(segLeft[n - 2]);
-        miterScale.push(1);
-      } else {
-        const l1 = segLeft[i - 1];
-        const l2 = segLeft[i];
-        const bx = l1.x + l2.x;
-        const bz = l1.z + l2.z;
-        const bLen = Math.hypot(bx, bz);
-        if (bLen < 1e-4) {
-          miterDir.push(l1);
-          miterScale.push(1);
+        if (closingMiter) {
+          miterDir.push(closingMiter.dir);
+          miterScale.push(closingMiter.scale);
         } else {
-          const ux = bx / bLen;
-          const uz = bz / bLen;
-          const cosH = Math.max(0.42, ux * l1.x + uz * l1.z);
-          miterDir.push({ x: ux, z: uz });
-          miterScale.push(Math.min(1.85, 1 / cosH));
+          miterDir.push(segLeft[0]);
+          miterScale.push(1);
         }
+      } else if (i === n - 1) {
+        if (closingMiter) {
+          miterDir.push(closingMiter.dir);
+          miterScale.push(closingMiter.scale);
+        } else {
+          miterDir.push(segLeft[n - 2]);
+          miterScale.push(1);
+        }
+      } else {
+        const m = safeMiter(segLeft[i - 1], segLeft[i], segLen[i - 1], segLen[i]);
+        miterDir.push(m.dir);
+        miterScale.push(m.scale);
       }
     }
 
@@ -417,9 +436,17 @@ function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
       return [pts[idx].x + m.x * sc, y, pts[idx].z + m.z * sc];
     };
 
+    // Với vòng bó vỉa khép kín (viền đảo cỏ), làm tròn tổng số chu kỳ đỏ-trắng về số nguyên gần nhất
+    // để điểm nối đầu-cuối khớp màu liền mạch, không bị nhảy màu tại góc ghép.
+    const totalLen = cumDist[n - 1];
+    const uScale =
+      isClosed && totalLen > 1.5
+        ? Math.max(1, Math.round(totalLen * 0.5)) / totalLen
+        : 0.5; // Mỗi khối sơn đỏ/trắng dài chuẩn 1,0 m (1 chu kỳ = 2,0 m)
+
     for (let i = 0; i < n - 1; i++) {
-      const u0 = cumDist[i] * 0.5; // Mỗi khối sơn đỏ/trắng dài 1.0 m
-      const u1 = cumDist[i + 1] * 0.5;
+      const u0 = cumDist[i] * uScale;
+      const u1 = cumDist[i + 1] * uScale;
       const lx = segLeft[i].x;
       const lz = segLeft[i].z;
 
@@ -437,26 +464,123 @@ function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
       const aRB = ptAt(i, -hwBase, 0);
       const bRB = ptAt(i + 1, -hwBase, 0);
 
-      // 1. Mặt đứng bên trái
+      // Mọi đỉnh tại trạm i đều nhận u0, mọi đỉnh tại trạm i+1 đều nhận u1 -> thẳng hàng tuyệt đối mọi góc nhìn
+      // 1. Mặt đứng bên trái (a -> u0, b -> u1)
       pushQuad(aLB, bLB, bLM, aLM, [lx, 0, lz], u0, u1, 0, 0.75);
-      // 2. Mép vát nghiêng bên trái (bậc vỉa sắc nét bắt sáng mặt trời)
-      pushQuad(aLM, bLM, bLT, aLT, [lx * 0.65, 0.76, lz * 0.65], u0, u1, 0.75, 1);
-      // 3. Mặt đỉnh phẳng trên cùng
-      pushQuad(aLT, bLT, bRT, aRT, [0, 1, 0], u0, u1, 0, 1);
-      // 4. Mép vát nghiêng bên phải
-      pushQuad(aRT, bRT, bRM, aRM, [-lx * 0.65, 0.76, -lz * 0.65], u0, u1, 0.75, 1);
-      // 5. Mặt đứng bên phải
-      pushQuad(bRB, aRB, aRM, bRM, [-lx, 0, -lz], u0, u1, 0, 0.75);
+      // 2. Mép vát nghiêng bên trái (a -> u0, b -> u1; giữa v=0.75 lên đỉnh v=0.92)
+      pushQuad(aLM, bLM, bLT, aLT, [lx * 0.65, 0.76, lz * 0.65], u0, u1, 0.75, 0.92);
+      // 3. Mặt đỉnh phẳng trên cùng (dùng dải sơn đỉnh đồng nhất v=0.84..0.96, không bị bóng chân vỉa loang lên đỉnh)
+      pushQuad(aLT, bLT, bRT, aRT, [0, 1, 0], u0, u1, 0.84, 0.96);
+      // 4. Mép vát nghiêng bên phải (đỉnh aRT/bRT lấy v=0.92, giữa bRM/aRM lấy v=0.75 đồng bộ với bên trái)
+      pushQuad(aRT, bRT, bRM, aRM, [-lx * 0.65, 0.76, -lz * 0.65], u0, u1, 0.92, 0.75);
+      // 5. Mặt đứng bên phải (do đảo thứ tự b -> a để giữ pháp tuyến ngoài nên truyền u1, u0 để b nhận u1, a nhận u0!)
+      pushQuad(bRB, aRB, aRM, bRM, [-lx, 0, -lz], u1, u0, 0, 0.75);
     }
 
-    // Nắp bịt đầu & cuối khối bó vỉa để không bị rỗng ruột
-    const f0x = -segLeft[0].z;
-    const f0z = segLeft[0].x;
-    pushQuad(ptAt(0, -hwBase, 0), ptAt(0, hwBase, 0), ptAt(0, hwTop, hTop), ptAt(0, -hwTop, hTop), [-f0x, 0, -f0z], 0, 0.2);
-    const f1x = -segLeft[n - 2].z;
-    const f1z = segLeft[n - 2].x;
-    pushQuad(ptAt(n - 1, hwBase, 0), ptAt(n - 1, -hwBase, 0), ptAt(n - 1, -hwTop, hTop), ptAt(n - 1, hwTop, hTop), [f1x, 0, f1z], 0, 0.2);
+    // Nắp bịt đầu & cuối chỉ tạo cho đoạn bó vỉa hở (vòng kín không cần nắp trong góc)
+    // Chọn màu nắp khớp đúng khối đỏ hoặc trắng ngay tại đầu mút
+    if (!isClosed) {
+      const f0x = -segLeft[0].z;
+      const f0z = segLeft[0].x;
+      pushQuad(
+        ptAt(0, -hwBase, 0),
+        ptAt(0, hwBase, 0),
+        ptAt(0, hwTop, hTop),
+        ptAt(0, -hwTop, hTop),
+        [-f0x, 0, -f0z],
+        0.2,
+        0.3,
+        0,
+        0.92,
+      );
+      const endFrac = ((totalLen * uScale) % 1 + 1) % 1;
+      const endU0 = endFrac < 0.5 ? 0.2 : 0.7;
+      const f1x = -segLeft[n - 2].z;
+      const f1z = segLeft[n - 2].x;
+      pushQuad(
+        ptAt(n - 1, hwBase, 0),
+        ptAt(n - 1, -hwBase, 0),
+        ptAt(n - 1, -hwTop, hTop),
+        ptAt(n - 1, hwTop, hTop),
+        [f1x, 0, f1z],
+        endU0,
+        endU0 + 0.1,
+        0,
+        0.92,
+      );
+    }
   }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  return geo;
+}
+
+/**
+ * Tạo 1 đoạn bó vỉa thẳng cục bộ dọc trục Z (dùng cho 2 bên cầu dốc Bài 3) với mặt cắt vát cạnh
+ * và tọa độ UV đồng nhất tuyệt đối giữa thành trái, thành phải và mặt đỉnh (không dùng BoxGeometry bị xoay/lệch sọc).
+ */
+function buildStraightRampCurbGeometry(width: number, height: number, len: number, uStart: number): THREE.BufferGeometry {
+  const hwBase = width * 0.5;
+  const hwTop = hwBase * 0.78;
+  const hVert = height * 0.74;
+  const z0 = -len * 0.5;
+  const z1 = len * 0.5;
+  const u0 = uStart;
+  const u1 = uStart + len * 0.5;
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  let vBase = 0;
+
+  const pushQuad = (
+    p0: [number, number, number],
+    p1: [number, number, number],
+    p2: [number, number, number],
+    p3: [number, number, number],
+    n: [number, number, number],
+    qa: number,
+    qb: number,
+    v0: number,
+    v1: number,
+  ): void => {
+    positions.push(...p0, ...p1, ...p2, ...p3);
+    normals.push(...n, ...n, ...n, ...n);
+    uvs.push(qa, v0, qb, v0, qb, v1, qa, v1);
+    indices.push(vBase, vBase + 2, vBase + 1, vBase, vBase + 3, vBase + 2);
+    vBase += 4;
+  };
+
+  // Trục +Z là chiều tiến: bên trái là +X, bên phải là -X
+  const aLB: [number, number, number] = [hwBase, 0, z0];
+  const bLB: [number, number, number] = [hwBase, 0, z1];
+  const aLM: [number, number, number] = [hwBase, hVert, z0];
+  const bLM: [number, number, number] = [hwBase, hVert, z1];
+  const aLT: [number, number, number] = [hwTop, height, z0];
+  const bLT: [number, number, number] = [hwTop, height, z1];
+
+  const aRT: [number, number, number] = [-hwTop, height, z0];
+  const bRT: [number, number, number] = [-hwTop, height, z1];
+  const aRM: [number, number, number] = [-hwBase, hVert, z0];
+  const bRM: [number, number, number] = [-hwBase, hVert, z1];
+  const aRB: [number, number, number] = [-hwBase, 0, z0];
+  const bRB: [number, number, number] = [-hwBase, 0, z1];
+
+  pushQuad(aLB, bLB, bLM, aLM, [1, 0, 0], u0, u1, 0, 0.75);
+  pushQuad(aLM, bLM, bLT, aLT, [0.65, 0.76, 0], u0, u1, 0.75, 0.92);
+  pushQuad(aLT, bLT, bRT, aRT, [0, 1, 0], u0, u1, 0.84, 0.96);
+  pushQuad(aRT, bRT, bRM, aRM, [-0.65, 0.76, 0], u0, u1, 0.92, 0.75);
+  pushQuad(bRB, aRB, aRM, bRM, [-1, 0, 0], u1, u0, 0, 0.75);
+
+  const startU = ((u0 % 1) + 1) % 1 < 0.5 ? 0.2 : 0.7;
+  const endU = ((u1 % 1) + 1) % 1 < 0.5 ? 0.2 : 0.7;
+  pushQuad(aRB, aLB, aLT, aRT, [0, 0, -1], startU, startU + 0.1, 0, 0.92);
+  pushQuad(bLB, bRB, bRT, bLT, [0, 0, 1], endU, endU + 0.1, 0, 0.92);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -542,6 +666,7 @@ function buildRamp3D(
       [z1, z2, h, h],
       [z2, z3 - 0.5, h, heightAtLocalZ(z3 - 0.5)],
     ];
+    let curbU = 0;
     for (const [za, zb, ya, yb] of railSegments) {
       const len = Math.hypot(zb - za, yb - ya);
       const pitch = Math.atan2(yb - ya, zb - za);
@@ -552,13 +677,10 @@ function buildRamp3D(
         g.add(bar);
       }
 
-      const curbGeo = new THREE.BoxGeometry(0.6, 0.22, len);
-      const uvAttr = curbGeo.attributes.uv;
-      for (let ui = 0; ui < uvAttr.count; ui++) {
-        uvAttr.setX(ui, uvAttr.getX(ui) * Math.max(1, len * 0.5));
-      }
+      const curbGeo = buildStraightRampCurbGeometry(0.42, 0.22, len, curbU);
+      curbU += len * 0.5;
       const curb = new THREE.Mesh(curbGeo, curbMat);
-      curb.position.set(side * (ramp.roadWidth * 0.5 + 0.5), (ya + yb) * 0.5 + 0.11, (za + zb) * 0.5);
+      curb.position.set(side * (ramp.roadWidth * 0.5 + 0.42), (ya + yb) * 0.5, (za + zb) * 0.5);
       curb.rotation.x = -pitch;
       g.add(curb);
     }
@@ -649,6 +771,25 @@ function createSignFaceTexture(sign: SignSpec): { tex: THREE.CanvasTexture; w: n
     ctx.fillStyle = '#ffffff';
     ctx.font = '700 40px system-ui, sans-serif';
     ctx.fillText(sign.sublabel ?? '', 256, 152);
+  } else if (sign.kind === 'class_lane') {
+    c.width = 384;
+    c.height = 256;
+    w = 1.18;
+    h = 0.78;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(0, 0, 384, 256);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(12, 12, 360, 232);
+    ctx.fillStyle = '#fde047';
+    ctx.font = '900 78px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(sign.label ?? 'HẠNG B', 192, 98);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '700 42px system-ui, sans-serif';
+    ctx.fillText(sign.sublabel ?? '', 192, 182);
   } else if (sign.kind === 'shift_start' || sign.kind === 'shift_down' || sign.kind === 'shift_end') {
     c.width = 512;
     c.height = 192;
@@ -911,28 +1052,31 @@ function buildSignMesh(
   groundY: number,
   maxAnisotropy: number,
   shared: SharedSignMats,
+  omitPole = false,
 ): THREE.Group {
   const g = new THREE.Group();
   g.position.set(sign.position.x, groundY, sign.position.z);
   g.rotation.y = sign.yaw;
 
-  const poleH = sign.kind === 'station_header' ? 2.55 : 2.4;
-  // Chân đế bê tông đúc chuẩn biển báo Việt Nam
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), shared.plinthMat);
-  plinth.position.y = 0.11;
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-  g.add(plinth);
+  const poleH = sign.kind === 'station_header' ? 2.55 : sign.kind === 'class_lane' ? 2.3 : 2.4;
+  if (!omitPole) {
+    // Chân đế bê tông đúc chuẩn biển báo Việt Nam
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), shared.plinthMat);
+    plinth.position.y = 0.11;
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    g.add(plinth);
 
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, poleH, 8), shared.poleMat);
-  pole.position.y = poleH * 0.5;
-  pole.castShadow = true;
-  g.add(pole);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, poleH, 8), shared.poleMat);
+    pole.position.y = poleH * 0.5;
+    pole.castShadow = true;
+    g.add(pole);
 
-  // Vòng phản quang đỏ trên thân cột biển báo
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.22, 8), shared.bandMat);
-  band.position.y = 1.15;
-  g.add(band);
+    // Vòng phản quang đỏ trên thân cột biển báo
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.22, 8), shared.bandMat);
+    band.position.y = 1.15;
+    g.add(band);
+  }
 
   const { tex, w, h } = createSignFaceTexture(sign);
   tex.anisotropy = maxAnisotropy;
@@ -1130,6 +1274,33 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
   }
   disposables.push(concreteMat);
 
+  // 1c-bis. Nền bê tông dạng đa giác bất kỳ (4 dải đường chữ S đã làm mượt ôm sát mép cỏ trong sơ đồ SVG)
+  if (layout.concretePolygons && layout.concretePolygons.length > 0) {
+    const concretePolyMat = new THREE.MeshStandardMaterial({
+      color: 0x737c88,
+      roughness: 0.9,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -0.5,
+    });
+    for (const poly of layout.concretePolygons) {
+      if (poly.outer.length < 3) continue;
+      const shape = new THREE.Shape(poly.outer.map((p) => new THREE.Vector2(p.x, p.z)));
+      for (const h of poly.holes ?? []) {
+        shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p.x, p.z))));
+      }
+      const polyGeo = new THREE.ShapeGeometry(shape, 1);
+      polyGeo.rotateX(Math.PI / 2);
+      const polyMesh = new THREE.Mesh(polyGeo, concretePolyMat);
+      polyMesh.position.set(0, 0.002, 0);
+      polyMesh.receiveShadow = true;
+      root.add(polyMesh);
+      disposables.push(polyGeo);
+    }
+    disposables.push(concretePolyMat);
+  }
+
   // 1d. Đảo cỏ: sinh tự động từ các lỗ kín giữa mạng đường (viền = tim bó vỉa nên cỏ nằm gọn trong tường vỉa)
   const islandGrassTex = createGrassTexture(maxAnisotropy);
   islandGrassTex.repeat.set(0.22, 0.22);
@@ -1250,33 +1421,52 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
   const yellowLines = layout.limitLines.filter((l: LimitLine) => l.kind === 'center_divider');
   const yellowMat = new THREE.MeshStandardMaterial({
     color: 0xfacc15,
-    roughness: 0.65,
+    roughness: 0.62,
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
-  // Hai vạch vàng vệt bánh xe Bài 4 (cả tuyến chính & các cửa B/C/D/E) vẽ rộng hơn để dễ thấy
+  if (yellowLines.length > 0) {
+    const yellowGeo = buildMergedRibbonGeometry(
+      yellowLines.map((l) => ({ points: l.points, width: l.width })),
+      0.019,
+      1,
+      1,
+    );
+    root.add(new THREE.Mesh(yellowGeo, yellowMat));
+    disposables.push(yellowGeo);
+  }
+  disposables.push(yellowMat);
+
+  // 4b. Vệt vàng bánh xe Bài 4 (tách riêng với màu vàng sáng nổi bật + chiều cao y=0,028 để luôn thấy rõ trên cả nhựa lẫn bê tông!)
   const wheelTrackYellow = [...layout.limitLines, ...layout.auxiliaryMarkings].filter(
     (l: LimitLine) => l.kind === 'wheel_track',
   );
-  const yellowGeo = buildMergedRibbonGeometry(
-    [
-      ...yellowLines.map((l) => ({ points: l.points, width: l.width })),
-      ...wheelTrackYellow.map((l) => ({ points: l.points, width: 0.16 })),
-    ],
-    0.016,
-    1,
-    1,
-  );
-  root.add(new THREE.Mesh(yellowGeo, yellowMat));
-  disposables.push(yellowMat, yellowGeo);
+  if (wheelTrackYellow.length > 0) {
+    const wtYellowMat = new THREE.MeshStandardMaterial({
+      color: 0xfde047,
+      emissive: 0xca8a04,
+      emissiveIntensity: 0.24,
+      roughness: 0.48,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+    const wtYellowGeo = buildMergedRibbonGeometry(
+      wheelTrackYellow.map((l) => ({ points: l.points, width: Math.max(l.width, 0.22) })),
+      0.028,
+      1,
+      1,
+    );
+    root.add(new THREE.Mesh(wtYellowGeo, wtYellowMat));
+    disposables.push(wtYellowMat, wtYellowGeo);
+  }
 
-  // 5. Vạch dừng trắng rộng 0,2 m (đặt đúng độ cao mặt đường / mặt dốc)
+  // 5. Vạch dừng chuẩn 0,2 m (hỗ trợ cả vạch dừng trắng thông thường lẫn cặp vạch vàng + vạch trắng tách biệt tại Ngã tư Bài 5)
   for (const sl of layout.stopLines as StopLine[]) {
     const y = layout.ground.heightAt(sl.center.x, sl.center.z);
-    const geo = new THREE.PlaneGeometry(sl.roadWidth, sl.lineWidth);
+    const geo = new THREE.PlaneGeometry(sl.roadWidth, sl.color === 'yellow' ? Math.max(sl.lineWidth, 0.26) : sl.lineWidth);
     geo.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(geo, whiteMat);
-    m.position.set(sl.center.x, y + 0.023, sl.center.z);
+    const m = new THREE.Mesh(geo, sl.color === 'yellow' ? yellowMat : whiteMat);
+    m.position.set(sl.center.x, y + 0.024, sl.center.z);
     m.rotation.order = 'YXZ';
     m.rotation.y = sl.yaw;
     if (sl.stationId === 'doc') {
@@ -1284,6 +1474,19 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     }
     root.add(m);
     disposables.push(geo);
+
+    // Nếu là Bài 5 Ngã tư có cặp vạch trắng + vạch vàng cách nhau 1 đoạn -> vẽ thêm vạch trắng phía sát vạch đi bộ
+    if (sl.secondaryWhiteCenter) {
+      const yW = layout.ground.heightAt(sl.secondaryWhiteCenter.x, sl.secondaryWhiteCenter.z);
+      const wGeo = new THREE.PlaneGeometry(sl.roadWidth, sl.lineWidth);
+      wGeo.rotateX(-Math.PI / 2);
+      const wm = new THREE.Mesh(wGeo, whiteMat);
+      wm.position.set(sl.secondaryWhiteCenter.x, yW + 0.023, sl.secondaryWhiteCenter.z);
+      wm.rotation.order = 'YXZ';
+      wm.rotation.y = sl.yaw;
+      root.add(wm);
+      disposables.push(wGeo);
+    }
   }
 
   // 5b. Vạch vàng canh 2 bánh xe sau + cọc tiêu ngắm đỏ-vàng tại Bài 2 (người đi bộ), Bài 3 (dốc cầu), Bài 8 (đường sắt)
@@ -1365,17 +1568,17 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     disposables.push(unitStripeGeo);
   }
 
-  // 6b. Dải ống hơi cảm biến cao su màu đen-vàng trên vệt bánh xe Bài 4 (Hàng đinh, cả tuyến chính & phụ)
-  const wheelTrackLines: LimitLine[] = [];
-  if (wheelTrackLines.length > 0) {
+  // 6b. Dải ống hơi cảm biến cao su màu đen nổi trên 2 thanh vệt bánh xe Bài 4 (Hàng đinh, cả 4 làn B/C/D/E)
+  const wheelTrackRails = wheelTrackYellow.filter((l) => !l.id.includes('_guide_'));
+  if (wheelTrackRails.length > 0) {
     const sensorMat = new THREE.MeshStandardMaterial({
-      color: 0x1b2028,
-      roughness: 0.75,
-      metalness: 0.15,
+      color: 0x1e293b,
+      roughness: 0.7,
+      metalness: 0.18,
     });
     const sensorGeo = buildMergedRibbonGeometry(
-      wheelTrackLines.map((l) => ({ points: l.points, width: 0.14 })),
-      0.022,
+      wheelTrackRails.map((l) => ({ points: l.points, width: 0.08 })),
+      0.036,
       1,
       1,
     );
@@ -1464,7 +1667,8 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     metalness: 0.04,
   });
   const allCurbs = [...layout.curbLines, ...layout.auxiliaryCurbs];
-  const curbsGeo = buildMergedCurbsGeometry(allCurbs);
+  const minCurbWidth = layout.layoutKind === 'svg' ? 0.34 : 0.6;
+  const curbsGeo = buildMergedCurbsGeometry(allCurbs, minCurbWidth);
   const curbsMesh = new THREE.Mesh(curbsGeo, curbMat);
   curbsMesh.castShadow = true;
   curbsMesh.receiveShadow = true;
@@ -1532,7 +1736,7 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     disposables.push(visual.countdownTex, visual.redMat, visual.yellowMat, visual.greenMat);
   }
 
-  // 12. Toàn bộ biển báo & biển xanh tên bài (dùng chung material trụ/chân đế/mặt lưng -> gộp draw-call cực gọn!)
+  // 12. Toàn bộ biển báo, biển tên bài & biển phân hạng B/C/D/E (gộp chân đế/cột/vòng đỏ bằng InstancedMesh -> siêu nhẹ!)
   const sharedSignMats: SharedSignMats = {
     poleMat: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.62, roughness: 0.35 }),
     plinthMat: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 }),
@@ -1540,9 +1744,46 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     bandMat: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }),
   };
   disposables.push(sharedSignMats.poleMat, sharedSignMats.plinthMat, sharedSignMats.backMat, sharedSignMats.bandMat);
-  for (const sign of layout.signs) {
-    const gy = layout.ground.heightAt(sign.position.x, sign.position.z);
-    root.add(buildSignMesh(sign, gy, maxAnisotropy, sharedSignMats));
+
+  if (layout.signs.length > 0) {
+    const signCount = layout.signs.length;
+    const plinthGeo = new THREE.BoxGeometry(0.28, 0.22, 0.28);
+    const poleGeo = new THREE.CylinderGeometry(0.042, 0.048, 1.0, 8);
+    const bandGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.22, 8);
+    const plinthInst = new THREE.InstancedMesh(plinthGeo, sharedSignMats.plinthMat, signCount);
+    const poleInst = new THREE.InstancedMesh(poleGeo, sharedSignMats.poleMat, signCount);
+    const bandInst = new THREE.InstancedMesh(bandGeo, sharedSignMats.bandMat, signCount);
+    plinthInst.receiveShadow = true;
+    poleInst.castShadow = true;
+
+    const sDummy = new THREE.Object3D();
+    layout.signs.forEach((sign, idx) => {
+      const gy = layout.ground.heightAt(sign.position.x, sign.position.z);
+      const poleH = sign.kind === 'station_header' ? 2.55 : sign.kind === 'class_lane' ? 2.3 : 2.4;
+
+      sDummy.position.set(sign.position.x, gy + 0.11, sign.position.z);
+      sDummy.rotation.set(0, sign.yaw, 0);
+      sDummy.scale.set(1, 1, 1);
+      sDummy.updateMatrix();
+      plinthInst.setMatrixAt(idx, sDummy.matrix);
+
+      sDummy.position.set(sign.position.x, gy + poleH * 0.5, sign.position.z);
+      sDummy.scale.set(1, poleH, 1);
+      sDummy.updateMatrix();
+      poleInst.setMatrixAt(idx, sDummy.matrix);
+
+      sDummy.position.set(sign.position.x, gy + 1.15, sign.position.z);
+      sDummy.scale.set(1, 1, 1);
+      sDummy.updateMatrix();
+      bandInst.setMatrixAt(idx, sDummy.matrix);
+
+      root.add(buildSignMesh(sign, gy, maxAnisotropy, sharedSignMats, true));
+    });
+    plinthInst.computeBoundingSphere();
+    poleInst.computeBoundingSphere();
+    bandInst.computeBoundingSphere();
+    root.add(plinthInst, poleInst, bandInst);
+    disposables.push(plinthGeo, poleGeo, bandGeo);
   }
 
   // 13. Bối cảnh sân sát hạch Việt Nam: nhà điều hành 2 tầng ngoài hàng rào + bãi xe chờ góc Tây Nam + người đi bộ
@@ -2030,12 +2271,14 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
   }
 
   // 14d. Hệ thống đèn đường cao áp cần đôi dọc chu vi sân (tự bật sáng rực vào Chiều tà & Đêm — 3 draw calls!)
+  // Trên bố cục SVG đường biên áp sát hàng rào nên đặt trụ đèn ra mép ngoài rào để tay đèn vươn vào lòng đường, không cản xe.
+  const lampInset = layout.layoutKind === 'svg' ? -0.85 : 1.4;
   const lampCoords: [number, number, number][] = [];
   for (let x = fb.minX + 16; x <= fb.maxX - 16; x += 28) {
-    lampCoords.push([x, fb.minZ + 1.4, 0], [x, fb.maxZ - 1.4, Math.PI]);
+    lampCoords.push([x, fb.minZ + lampInset, 0], [x, fb.maxZ - lampInset, Math.PI]);
   }
   for (let z = fb.minZ + 22; z <= fb.maxZ - 22; z += 28) {
-    lampCoords.push([fb.minX + 1.4, z, Math.PI / 2], [fb.maxX - 1.4, z, -Math.PI / 2]);
+    lampCoords.push([fb.minX + lampInset, z, Math.PI / 2], [fb.maxX - lampInset, z, -Math.PI / 2]);
   }
   const slPoleGeo = new THREE.CylinderGeometry(0.075, 0.12, 7.6, 8);
   slPoleGeo.translate(0, 3.8, 0);

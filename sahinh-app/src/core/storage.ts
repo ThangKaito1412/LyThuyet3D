@@ -7,7 +7,7 @@ import type {
   TransmissionType,
   WeatherPreset,
 } from './types';
-import type { StationId } from '../course/types';
+import type { CourseLayoutKind, StationId } from '../course/types';
 import type { ExamSummary, PracticeSettings } from '../rules/examEngine';
 import { DEFAULT_PRACTICE_SETTINGS } from '../rules/examEngine';
 
@@ -38,6 +38,7 @@ export interface SavedExamRecord {
 }
 
 export interface SahinhSettings {
+  courseLayout: CourseLayoutKind;
   transmissionB: TransmissionType;
   cameraMode: CameraMode;
   easyMode: boolean;
@@ -62,6 +63,8 @@ export interface SahinhSettings {
 
 export interface SahinhStoreData {
   version: 1;
+  /** Đánh dấu đã chuyển mặc định sang bản đồ SVG mới để không kẹt ở bản đồ cũ trong localStorage cũ */
+  layoutMigratedToSvg?: boolean;
   settings: SahinhSettings;
   history: SavedExamRecord[];
   completedCoachStations: StationId[];
@@ -75,6 +78,7 @@ export const DEFAULT_MIRROR_CONFIG: MirrorConfig = {
 };
 
 export const DEFAULT_SETTINGS: SahinhSettings = {
+  courseLayout: 'svg',
   transmissionB: 'MT',
   cameraMode: 2,
   easyMode: false,
@@ -126,6 +130,7 @@ export function loadSahinhStore(): SahinhStoreData {
     if (!raw) {
       return {
         version: 1,
+        layoutMigratedToSvg: true,
         settings: {
           ...DEFAULT_SETTINGS,
           mirrors: { ...DEFAULT_MIRROR_CONFIG },
@@ -139,11 +144,21 @@ export function loadSahinhStore(): SahinhStoreData {
     const rawCam = parsed.settings?.cameraMode;
     const validCam: CameraMode =
       rawCam === 1 || rawCam === 2 || rawCam === 3 || rawCam === 4 || rawCam === 5 ? rawCam : 2;
+    // Nếu dữ liệu cũ chưa từng chuyển sang mặc định SVG thì tự nâng sang 'svg';
+    // sau khi đã nâng cấp, lựa chọn 'qcvn' hay 'svg' của người dùng trong Cài đặt vẫn được giữ nguyên.
+    const alreadyMigrated = parsed.layoutMigratedToSvg === true;
+    const validLayout: CourseLayoutKind = !alreadyMigrated
+      ? 'svg'
+      : parsed.settings?.courseLayout === 'qcvn'
+        ? 'qcvn'
+        : 'svg';
     return {
       version: 1,
+      layoutMigratedToSvg: true,
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings ?? {}),
+        courseLayout: validLayout,
         cameraMode: validCam,
         mirrors: {
           ...DEFAULT_MIRROR_CONFIG,
@@ -160,6 +175,7 @@ export function loadSahinhStore(): SahinhStoreData {
   } catch {
     return {
       version: 1,
+      layoutMigratedToSvg: true,
       settings: {
         ...DEFAULT_SETTINGS,
         mirrors: { ...DEFAULT_MIRROR_CONFIG },

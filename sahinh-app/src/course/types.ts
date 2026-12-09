@@ -68,6 +68,10 @@ export interface StopLine {
   lineWidth: number;
   /** Hướng xe tiến tới vạch dừng (đơn vị) */
   forward: Vec2;
+  /** Màu sơn vạch dừng chính (mặc định 'white'; ngã tư dùng 'yellow' phía trước vạch trắng) */
+  color?: 'white' | 'yellow';
+  /** Tọa độ vạch trắng phụ nằm sát vạch người đi bộ phía trước vạch vàng (dùng ở Bài 5 Ngã tư) */
+  secondaryWhiteCenter?: Vec2;
 }
 
 export interface RoadSurface {
@@ -157,7 +161,8 @@ export type SignKind =
   | 'shift_start'
   | 'shift_down'
   | 'shift_end'
-  | 'station_header';
+  | 'station_header'
+  | 'class_lane';
 
 export interface SignSpec {
   id: string;
@@ -263,9 +268,55 @@ export interface GrassIslandSpec {
   cornerRadius: number;
 }
 
+export type CourseLayoutKind = 'qcvn' | 'svg';
+
 export interface ConcretePadSpec {
   id: string;
   bounds: RectBox;
+}
+
+/** Nền bê tông dạng đa giác bất kỳ (ví dụ 4 đoạn đường chữ S trong sơ đồ SVG) */
+export interface ConcretePolygonSpec {
+  id?: string;
+  outer: Vec2[];
+  holes?: Vec2[][];
+}
+
+/**
+ * Các tùy chọn cấu hình khi dựng sân 3D từ sơ đồ SVG (`buildCourseFromSvg`).
+ * Những hạng mục có khác biệt giữa văn bản QCVN/luat-sahinh.json và hình vẽ SVG được
+ * đưa thành tùy chọn rõ ràng thay vì gán cứng ngầm.
+ */
+export interface BuildSvgCourseOptions {
+  /**
+   * Hình học cầu dốc Bài 3:
+   * - 'qcvn' (mặc định): dốc lên 15 m (10%), đỉnh 10 m, dốc xuống 15 m (10%), vạch dừng cách chân dốc >= 6 m.
+   * - 'svg': giữ đúng chiều dài dốc đo trên sơ đồ SVG (10,8 m / 9,6 m / 12,4 m), độ dốc 10%.
+   */
+  rampMode?: 'qcvn' | 'svg';
+  /**
+   * Khổ đường sắt Bài 8:
+   * - 'qcvn' (mặc định): khổ chuẩn 1,435 m (vạch dừng cách ray ngoài cùng >= 5,0 m).
+   * - 'svg': khổ vẽ trong sơ đồ SVG (1,2 m, vạch dừng vẫn cách ray ngoài cùng >= 5,0 m).
+   */
+  railGaugeMode?: 'qcvn' | 'svg';
+  /** Chọn làn vệt bánh xe Bài 4 (mặc định tự ánh xạ theo hạng xe: B→B, C1/C→C, D1/D2→D, D→E) */
+  activeLane?: 'B' | 'C' | 'D' | 'E';
+  /** Chọn ô đỗ Bài 7 ghép dọc trên bãi bê tông (mặc định tự chọn theo hạng xe) */
+  ghepDocBay?: 'B' | 'C' | 'D' | 'E';
+  /** Chọn ô đỗ Bài 10 ghép ngang dọc đường ngang (1: ô trái, 2: ô phải - mặc định 2) */
+  ghepNgangBay?: 1 | 2;
+  /** Chiều cao bó vỉa sinh theo viền cỏ (m, chuẩn QCVN >= 0,15 m, mặc định 0,22 m) */
+  curbHeight?: number;
+  /** Chiều rộng bó vỉa sinh theo viền cỏ (m, mặc định 0,28 m) */
+  curbWidth?: number;
+  /** Có tự sinh bó vỉa chạy bám theo viền ngoài các đa giác cỏ hay không (mặc định true) */
+  includeCurbsFromGrass?: boolean;
+}
+
+export interface CreateCourseOptions extends BuildSvgCourseOptions {
+  /** Bố cục sân: 'qcvn' (mặc định, giữ nguyên builder.ts) hoặc 'svg' (dựng từ so-do-11-bai.svg) */
+  layout?: CourseLayoutKind;
 }
 
 export interface StopGuideSpec {
@@ -291,6 +342,8 @@ export interface HatchedZoneSpec {
 
 export interface CourseLayout {
   cls: LicenseClass;
+  /** Nguồn bố cục sân ('qcvn' mặc định nếu không khai báo, hoặc 'svg') */
+  layoutKind?: CourseLayoutKind;
   stations: StationBlock[];
   roadSurfaces: RoadSurface[];
   limitLines: LimitLine[];
@@ -311,9 +364,11 @@ export interface CourseLayout {
   /** Các đảo cỏ nổi có bó vỉa vàng nằm trong các ô trống giữa mạng đường nhựa */
   grassIslands: GrassIslandSpec[];
   /** Đa giác các đảo cỏ kín sinh tự động từ lỗ giữa mạng đường (viền = tim bó vỉa) */
-  grassPolygons: { outer: Vec2[]; holes: Vec2[][] }[];
+  grassPolygons: { id?: string; outer: Vec2[]; holes: Vec2[][] }[];
   /** Các sân nền bê tông sáng cho khu vực Bài 4, Bài 7, Bài 10 */
   concretePads: ConcretePadSpec[];
+  /** Nền bê tông dạng đa giác không chữ nhật (ví dụ đường chữ S từ sơ đồ SVG) */
+  concretePolygons?: ConcretePolygonSpec[];
   /** Các tuyến phụ phân hạng B/C/D/E (Bài 4, Bài 6, Bài 7, chuồng đôi Bài 10) giống sân thi thật */
   auxiliaryRoads: RoadSurface[];
   auxiliaryCurbs: CurbLine[];

@@ -2,10 +2,12 @@ import type {
   AutomaticGear,
   BlinkerState,
   ControlInput,
+  CurbObstaclePolygon,
   GroundSampler,
   LicenseClass,
   ManualGear,
   TransmissionType,
+  Vec2,
   VehicleSpec,
   VehicleState,
   WheelPose,
@@ -13,6 +15,94 @@ import type {
 import { getVehicleSpec } from './specs';
 
 const GRAVITY = 9.81;
+
+interface CachedCurbPoly {
+  points: readonly Vec2[];
+  margin: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+const curbPolyCache = new WeakMap<readonly CurbObstaclePolygon[], CachedCurbPoly[]>();
+
+function getCachedCurbPolys(polys: readonly CurbObstaclePolygon[]): CachedCurbPoly[] {
+  let cached = curbPolyCache.get(polys);
+  if (cached) return cached;
+  cached = [];
+  for (const poly of polys) {
+    if (poly.points.length < 3) continue;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const p of poly.points) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.z < minZ) minZ = p.z;
+      if (p.z > maxZ) maxZ = p.z;
+    }
+    cached.push({
+      points: poly.points,
+      margin: poly.margin,
+      minX: minX - poly.margin,
+      maxX: maxX + poly.margin,
+      minZ: minZ - poly.margin,
+      maxZ: maxZ + poly.margin,
+    });
+  }
+  curbPolyCache.set(polys, cached);
+  return cached;
+}
+
+function pointInRing(px: number, pz: number, ring: readonly Vec2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i].x;
+    const zi = ring[i].z;
+    const xj = ring[j].x;
+    const zj = ring[j].z;
+    const intersect = (zi > pz) !== (zj > pz) && px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function closestPointOnRing(
+  px: number,
+  pz: number,
+  ring: readonly Vec2[],
+): { qx: number; qz: number; distSq: number; ex: number; ez: number } {
+  let bestDistSq = Infinity;
+  let bestQx = ring[0].x;
+  let bestQz = ring[0].z;
+  let bestEx = 1;
+  let bestEz = 0;
+
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const abx = b.x - a.x;
+    const abz = b.z - a.z;
+    const abLenSq = abx * abx + abz * abz;
+    if (abLenSq < 1e-10) continue;
+    const t = clamp(((px - a.x) * abx + (pz - a.z) * abz) / abLenSq, 0, 1);
+    const qx = a.x + abx * t;
+    const qz = a.z + abz * t;
+    const dx = px - qx;
+    const dz = pz - qz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq < bestDistSq) {
+      bestDistSq = dSq;
+      bestQx = qx;
+      bestQz = qz;
+      bestEx = abx;
+      bestEz = abz;
+    }
+  }
+  return { qx: bestQx, qz: bestQz, distSq: bestDistSq, ex: bestEx, ez: bestEz };
+}
 const DRIVETRAIN_EFFICIENCY = 0.90;
 const TIRE_CONTACT_LENGTH = 0.18; // Mục 8.1: dài vệt tiếp xúc lốp 0,18 m
 const CLUTCH_BITE_START = 0.35; // Hành trình nhả côn bắt đầu bám (35%)
@@ -538,6 +628,11 @@ export class VehiclePhysics {
       }
     }
 
+    // 5c. Chặn cứng bờ lề đỏ-trắng (đảo cỏ): không cho thân xe hay bánh xe chạy xuyên lên cỏ
+    if (ground.curbPolygons && ground.curbPolygons.length > 0) {
+      this.resolveCurbCollisions(ground.curbPolygons);
+    }
+
     s.y = ground.heightAt(s.x, s.z);
 
     // Góc lăn bánh xe theo quãng đường thực
@@ -562,6 +657,152 @@ export class VehiclePhysics {
     s.visualRoll += (targetRoll - s.visualRoll) * suspBlend;
 
     return events;
+  }
+
+  /**
+   * Đẩy cứng thân xe ra khỏi mọi đảo cỏ / bó vỉa đỏ-trắng khi tiếp xúc và triệt tiêu thành phần vận tốc đâm vào lề.
+   */
+  private resolveCurbCollisions(curbPolys: readonly CurbObstaclePolygon[]): void {
+    const s = this.state;
+    const dim = this.spec.dimensions;
+    const cached = getCachedCurbPolys(curbPolys);
+    if (cached.length === 0) return;
+
+    const fx = Math.sin(s.yaw);
+    const fz = Math.cos(s.yaw);
+    const lx = Math.cos(s.yaw);
+    const lz = -Math.sin(s.yaw);
+    const uFrontWheel = dim.wheelbase;
+    const uFrontBumper = dim.wheelbase + dim.frontOverhang - 0.08;
+    const uRearBumper = -dim.rearOverhang + 0.08;
+    const halfTrackF = dim.frontTrack * 0.5 + 0.06;
+    const halfTrackR = dim.rearTrack * 0.5 + 0.06;
+    const bumperCornerW = dim.width * 0.34;
+    const vehicleRadius = Math.hypot(Math.max(Math.abs(uFrontBumper), Math.abs(uRearBumper)) + 0.4, halfTrackF + 0.4);
+
+    // Lọc nhanh các đảo cỏ nằm gần xe bằng AABB
+    const nearPolys: CachedCurbPoly[] = [];
+    for (const poly of cached) {
+      if (
+        s.x + vehicleRadius < poly.minX ||
+        s.x - vehicleRadius > poly.maxX ||
+        s.z + vehicleRadius < poly.minZ ||
+        s.z - vehicleRadius > poly.maxZ
+      ) {
+        continue;
+      }
+      nearPolys.push(poly);
+    }
+    if (nearPolys.length === 0) return;
+
+    let totalPushX = 0;
+    let totalPushZ = 0;
+
+    // 3 vòng giải lặp: kiểm tra 4 bánh xe (chặn leo bó vỉa) + mũi/đuôi cản (chặn đâm thẳng lên cỏ)
+    for (let iter = 0; iter < 3; iter++) {
+      const samplePts: [number, number][] = [
+        [s.x + fx * uFrontWheel + lx * halfTrackF, s.z + fz * uFrontWheel + lz * halfTrackF],
+        [s.x + fx * uFrontWheel - lx * halfTrackF, s.z + fz * uFrontWheel - lz * halfTrackF],
+        [s.x + lx * halfTrackR, s.z + lz * halfTrackR],
+        [s.x - lx * halfTrackR, s.z - lz * halfTrackR],
+        [s.x + fx * uFrontBumper + lx * bumperCornerW, s.z + fz * uFrontBumper + lz * bumperCornerW],
+        [s.x + fx * uFrontBumper - lx * bumperCornerW, s.z + fz * uFrontBumper - lz * bumperCornerW],
+        [s.x + fx * uRearBumper + lx * bumperCornerW, s.z + fz * uRearBumper + lz * bumperCornerW],
+        [s.x + fx * uRearBumper - lx * bumperCornerW, s.z + fz * uRearBumper - lz * bumperCornerW],
+      ];
+
+      let bestMagSq = 0;
+      let iterPushX = 0;
+      let iterPushZ = 0;
+
+      for (const poly of nearPolys) {
+        const marginSq = poly.margin * poly.margin;
+        for (const [px, pz] of samplePts) {
+          if (px < poly.minX || px > poly.maxX || pz < poly.minZ || pz > poly.maxZ) continue;
+          const closest = closestPointOnRing(px, pz, poly.points);
+          const inside = pointInRing(px, pz, poly.points);
+          if (!inside && closest.distSq >= marginSq) continue;
+
+          const dist = Math.sqrt(closest.distSq);
+          let nx = 0;
+          let nz = 0;
+          let pen = 0;
+
+          if (inside) {
+            if (dist > 1e-5) {
+              nx = (closest.qx - px) / dist;
+              nz = (closest.qz - pz) / dist;
+            } else {
+              const eLen = Math.hypot(closest.ex, closest.ez) || 1;
+              const candX = -closest.ez / eLen;
+              const candZ = closest.ex / eLen;
+              if (!pointInRing(closest.qx + candX * 0.06, closest.qz + candZ * 0.06, poly.points)) {
+                nx = candX;
+                nz = candZ;
+              } else {
+                nx = -candX;
+                nz = -candZ;
+              }
+            }
+            pen = dist + poly.margin;
+          } else {
+            if (dist > 1e-5) {
+              nx = (px - closest.qx) / dist;
+              nz = (pz - closest.qz) / dist;
+            } else {
+              const eLen = Math.hypot(closest.ex, closest.ez) || 1;
+              const candX = -closest.ez / eLen;
+              const candZ = closest.ex / eLen;
+              if (!pointInRing(closest.qx + candX * 0.06, closest.qz + candZ * 0.06, poly.points)) {
+                nx = candX;
+                nz = candZ;
+              } else {
+                nx = -candX;
+                nz = -candZ;
+              }
+            }
+            pen = poly.margin - dist;
+          }
+
+          if (pen > 1e-5) {
+            const pX = nx * pen;
+            const pZ = nz * pen;
+            const magSq = pX * pX + pZ * pZ;
+            if (magSq > bestMagSq) {
+              bestMagSq = magSq;
+              iterPushX = pX;
+              iterPushZ = pZ;
+            }
+          }
+        }
+      }
+
+      if (bestMagSq <= 1e-10) break;
+      s.x += iterPushX;
+      s.z += iterPushZ;
+      totalPushX += iterPushX;
+      totalPushZ += iterPushZ;
+    }
+
+    const totalLen = Math.hypot(totalPushX, totalPushZ);
+    if (totalLen > 1e-5) {
+      const nx = totalPushX / totalLen;
+      const nz = totalPushZ / totalLen;
+      const vx = s.speed * fx;
+      const vz = s.speed * fz;
+      const vn = vx * nx + vz * nz;
+      // Nếu xe đang hướng đâm vào lề -> hãm/triệt tiêu vận tốc đâm xuyên, chỉ cho trượt nhẹ dọc mép lề
+      if (vn < 0) {
+        const align = Math.abs(fx * nx + fz * nz);
+        if (align > 0.42 || Math.abs(s.speed) < 0.35) {
+          s.speed = 0;
+          s.accel = 0;
+        } else {
+          s.speed *= Math.max(0, 1 - align * 1.65);
+          s.accel = 0;
+        }
+      }
+    }
   }
 
   private updateSteering(dt: number, input: ControlInput): void {

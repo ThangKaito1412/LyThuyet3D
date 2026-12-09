@@ -999,10 +999,41 @@ export class ExamEngine {
         if (alreadyDone && this.mode === 'exam') continue;
 
         const crossedEntry = checkGateCrossing(prevFront, currFront, st.entryGate, 1.6);
-        const insideBox = !alreadyDone && pointInBox(currFront, st.bounds, 0.2) && st.id !== 'xuat_phat';
+        let insideBox = !alreadyDone && pointInBox(currFront, st.bounds, 0.2) && st.id !== 'xuat_phat';
+
+        // Trên bản đồ SVG, đường biên Bắc (Bài 9), đường ngang Tây (Bài 10) và trục Nam ngã tư (Bài 11) là hành lang dùng chung 2 chiều:
+        // chỉ vào bài bằng vùng bao khi xe thực sự đi đúng chiều vào bài và ở đoạn đầu bài.
+        const isSvgSharedCorridor =
+          this.layout.layoutKind === 'svg' &&
+          (st.id === 'doi_so' || st.id === 'ghep_ngang' || st.id === 'ket_thuc');
+        if (isSvgSharedCorridor && insideBox) {
+          const efx = Math.sin(st.entryPose.yaw);
+          const efz = Math.cos(st.entryPose.yaw);
+          const headingDot = Math.sin(state.yaw) * efx + Math.cos(state.yaw) * efz;
+          const sFromEntry =
+            (state.x - st.entryPose.x) * efx + (state.z - st.entryPose.z) * efz;
+          if (headingDot < 0.5 || sFromEntry > 18) {
+            insideBox = false;
+          }
+        }
 
         // Đi ngược chiều vào cổng ra của bài khi chưa thi bài đó -> sai_hinh
-        if (this.mode === 'exam' && this.stationStates.get(st.id) === 'chua_vao') {
+        // (trên SVG bỏ qua khi xe đang quá cảnh chiều ngược lại trước khi tới lượt bài đó)
+        const skipSharedExitBackCheck =
+          (this.layout.layoutKind === 'svg' &&
+            st.id === 'doi_so' &&
+            this.stationStates.get('duong_sat') !== 'xong') ||
+          (this.layout.layoutKind === 'svg' &&
+            st.id === 'ghep_ngang' &&
+            this.stationStates.get('doi_so') !== 'xong') ||
+          (this.layout.layoutKind === 'svg' &&
+            st.id === 'ket_thuc' &&
+            this.stationStates.get('ghep_ngang') !== 'xong');
+        if (
+          this.mode === 'exam' &&
+          this.stationStates.get(st.id) === 'chua_vao' &&
+          !skipSharedExitBackCheck
+        ) {
           const wrongBack = checkGateCrossing(prevFront, currFront, st.exitGate, 1.2);
           if (wrongBack === -1) {
             const sec = this.faultSectionForStation(st.id);
@@ -1594,8 +1625,9 @@ export class ExamEngine {
       this.passBlinkerSeen = true;
     }
 
-    // 3. Nếu xe dừng trước ngã tư (khi đèn đỏ hoặc đang chờ): đo khoảng cách vạch dừng
+    // 3. Nếu xe dừng trước ngã tư (khi đèn đỏ hoặc đang chờ): đo khoảng cách tới vạch dừng (vạch vàng trên bản đồ SVG)
     const tol = this.practiceSettings.intersectionStopToleranceM;
+    const lineLabel = pass.stopLine.color === 'yellow' ? 'vạch vàng ngã tư' : 'vạch ngã tư';
     if (!this.passCrossedStop && isStoppedConfirmed && !this.passStopEvaluated && Math.abs(m.distanceM) < 8) {
       this.passStopEvaluated = true;
       if (m.distanceM < 0) {
@@ -1604,25 +1636,25 @@ export class ExamEngine {
           stationId: 'nga_tu',
           distanceM: m.distanceM,
           status: 'over',
-          text: `Dừng quá vạch ngã tư ${cm} cm`,
+          text: `Dừng lố ${lineLabel} ${cm} cm`,
         };
-        this.recordFault('nga_tu', 'dung_qua', 'nga_tu', state, out, `Quá vạch ${cm} cm`);
+        this.recordFault('nga_tu', 'dung_qua', 'nga_tu', state, out, `Lố ${lineLabel} ${cm} cm`);
       } else if (m.distanceM > tol) {
         const cm = Math.round(m.distanceM * 100);
         out.stopFeedback = {
           stationId: 'nga_tu',
           distanceM: m.distanceM,
           status: 'short',
-          text: `Dừng chưa đến vạch ngã tư: cách ${cm} cm`,
+          text: `Dừng chưa đến ${lineLabel}: cách ${cm} cm`,
         };
-        this.recordFault('nga_tu', 'dung_chua_den', 'nga_tu', state, out, `Cách vạch ${cm} cm`);
+        this.recordFault('nga_tu', 'dung_chua_den', 'nga_tu', state, out, `Cách ${lineLabel} ${cm} cm`);
       } else {
         const cm = Math.round(m.distanceM * 100);
         out.stopFeedback = {
           stationId: 'nga_tu',
           distanceM: m.distanceM,
           status: 'ok',
-          text: `Dừng đúng vạch ngã tư: cách ${cm} cm`,
+          text: `Dừng đúng trước ${lineLabel}: cách ${cm} cm`,
         };
       }
     }

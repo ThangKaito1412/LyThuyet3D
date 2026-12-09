@@ -1,9 +1,11 @@
 import type { GraphicsQuality, MirrorConfig, WeatherPreset } from '../core/types';
+import type { CourseLayoutKind } from '../course/types';
 import type { SahinhSettings } from '../core/storage';
 import type { PracticeSettings } from '../rules/examEngine';
 import type { RenderStats } from '../view/renderer';
 
 export interface SettingsModalCallbacks {
+  onChangeCourseLayout(layout: CourseLayoutKind): void;
   onChangeGraphicsQuality(q: GraphicsQuality): void;
   onChangeWeather(w: WeatherPreset): void;
   onChangeMirrors(patch: Partial<MirrorConfig>): void;
@@ -35,6 +37,7 @@ export interface SettingsModalCallbacks {
  */
 export class SettingsModal {
   private readonly backdrop: HTMLDivElement;
+  private readonly layoutBtns = new Map<CourseLayoutKind, HTMLButtonElement>();
   private readonly qualityBtns = new Map<GraphicsQuality, HTMLButtonElement>();
   private readonly weatherBtns = new Map<WeatherPreset, HTMLButtonElement>();
   private readonly perfNoteEl: HTMLDivElement;
@@ -81,7 +84,11 @@ export class SettingsModal {
 
         <div class="settings-grid">
           <section class="set-section">
-            <h3>Đồ họa &amp; Thời tiết</h3>
+            <h3>Bố cục sân &amp; Đồ họa</h3>
+            <div class="set-field">
+              <span>Bố cục sa hình</span>
+              <div class="hud-seg set-seg" data-s="layoutSeg"></div>
+            </div>
             <div class="set-field">
               <span>Chất lượng hình ảnh</span>
               <div class="hud-seg set-seg" data-s="qualitySeg"></div>
@@ -167,6 +174,21 @@ export class SettingsModal {
 
     const q = <T extends HTMLElement>(key: string): T =>
       this.backdrop.querySelector(`[data-s="${key}"]`) as T;
+
+    const layoutSeg = q<HTMLDivElement>('layoutSeg');
+    const layoutDefs: [CourseLayoutKind, string][] = [
+      ['qcvn', 'Chuẩn QCVN'],
+      ['svg', 'Sơ đồ SVG'],
+    ];
+    for (const [val, label] of layoutDefs) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hud-btn';
+      btn.textContent = label;
+      btn.addEventListener('click', () => callbacks.onChangeCourseLayout(val));
+      this.layoutBtns.set(val, btn);
+      layoutSeg.appendChild(btn);
+    }
 
     const qualitySeg = q<HTMLDivElement>('qualitySeg');
     const qualityDefs: [GraphicsQuality, string][] = [
@@ -324,6 +346,9 @@ export class SettingsModal {
   }
 
   sync(settings: SahinhSettings, canTriggerManualHazard: boolean): void {
+    for (const [k, btn] of this.layoutBtns) {
+      btn.classList.toggle('active', settings.courseLayout === k);
+    }
     for (const [k, btn] of this.qualityBtns) {
       btn.classList.toggle('active', settings.graphicsQuality === k);
     }

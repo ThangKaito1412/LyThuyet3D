@@ -42,6 +42,12 @@ export interface HudActions {
   onToggleCollapse(): void;
   onRequestLandscape(): void;
   onFlyToFault(fault: FaultRecord): void;
+  // Nút điều khiển nhanh trên bảng đồng hồ góc dưới phải
+  onBlinker(dir: -1 | 0 | 1): void;
+  onToggleHazard(): void;
+  onToggleHandbrake(): void;
+  onToggleSeatbelt(): void;
+  onToggleEngine(): void;
   // Chế độ Xem mẫu (GĐ4)
   onDemoTogglePause(): void;
   onDemoSetSpeed(mult: DemoSpeedMultiplier): void;
@@ -201,12 +207,12 @@ export class Phase1Hud {
   private readonly barBrakeEl: HTMLDivElement;
   private readonly barGasEl: HTMLDivElement;
   private readonly clutchRowEl: HTMLDivElement;
-  private readonly lampBlinkL: HTMLSpanElement;
-  private readonly lampBlinkR: HTMLSpanElement;
-  private readonly lampHazard: HTMLSpanElement;
-  private readonly lampHandbrake: HTMLSpanElement;
-  private readonly lampBelt: HTMLSpanElement;
-  private readonly lampEngine: HTMLSpanElement;
+  private readonly lampBlinkL: HTMLButtonElement;
+  private readonly lampBlinkR: HTMLButtonElement;
+  private readonly lampHazard: HTMLButtonElement;
+  private readonly lampHandbrake: HTMLButtonElement;
+  private readonly lampBelt: HTMLButtonElement;
+  private readonly lampEngine: HTMLButtonElement;
 
   private readonly helpModal: HTMLDivElement;
   private readonly portraitLockOverlay: HTMLDivElement;
@@ -218,6 +224,7 @@ export class Phase1Hud {
   private readonly mapBtn: HTMLButtonElement;
   private readonly modeBtns = new Map<AppMode, HTMLButtonElement>();
   private readonly trajBtn: HTMLButtonElement;
+  private readonly mirrorQuickBtn: HTMLButtonElement;
   private readonly mirrorToggleBtn: HTMLButtonElement;
   private readonly weatherBtn: HTMLButtonElement;
   private readonly txBtnMT: HTMLButtonElement;
@@ -652,6 +659,17 @@ export class Phase1Hud {
       settingsBtn,
     );
 
+    this.mirrorQuickBtn = this.makeBtn(
+      'Gương',
+      () => {
+        this.closePopovers();
+        actions.onToggleAllMirrors();
+      },
+      'mirror',
+    );
+    this.mirrorQuickBtn.classList.add('hud-btn-mirror-quick');
+    this.mirrorQuickBtn.title = 'Bật / tắt nhanh gương chiếu hậu (phím N)';
+
     primaryBar.append(
       modePop.wrap,
       makeDiv(),
@@ -659,6 +677,7 @@ export class Phase1Hud {
       resetBtn,
       this.emergencyBtn,
       makeDiv(),
+      this.mirrorQuickBtn,
       camPop.wrap,
       toolsPop.wrap,
     );
@@ -724,12 +743,12 @@ export class Phase1Hud {
         </div>
 
         <div class="adv-lamps">
-          <span class="lamp" data-k="bl">← Trái</span>
-          <span class="lamp" data-k="hz">Khẩn</span>
-          <span class="lamp" data-k="br">Phải →</span>
-          <span class="lamp" data-k="hb">Phanh tay</span>
-          <span class="lamp" data-k="sb">Dây AT</span>
-          <span class="lamp" data-k="en">Máy nổ</span>
+          <button type="button" class="lamp" data-k="bl" title="Bật / tắt xi-nhan trái (phím Z)">← Trái</button>
+          <button type="button" class="lamp" data-k="hz" title="Bật / tắt đèn cảnh báo nguy hiểm (phím X)">Khẩn</button>
+          <button type="button" class="lamp" data-k="br" title="Bật / tắt xi-nhan phải (phím C)">Phải →</button>
+          <button type="button" class="lamp" data-k="hb" title="Kéo / hạ phanh tay (phím Space)">Phanh tay</button>
+          <button type="button" class="lamp" data-k="sb" title="Thắt / tháo dây an toàn (phím B)">Dây AT</button>
+          <button type="button" class="lamp" data-k="en" title="Khởi động / tắt động cơ (phím F)">Máy nổ</button>
         </div>
       </div>
 
@@ -797,12 +816,44 @@ export class Phase1Hud {
     this.barClutchEl = this.advisorEl.querySelector('.fill-clutch') as HTMLDivElement;
     this.barBrakeEl = this.advisorEl.querySelector('.fill-brake') as HTMLDivElement;
     this.barGasEl = this.advisorEl.querySelector('.fill-gas') as HTMLDivElement;
-    this.lampBlinkL = this.advisorEl.querySelector('[data-k="bl"]') as HTMLSpanElement;
-    this.lampHazard = this.advisorEl.querySelector('[data-k="hz"]') as HTMLSpanElement;
-    this.lampBlinkR = this.advisorEl.querySelector('[data-k="br"]') as HTMLSpanElement;
-    this.lampHandbrake = this.advisorEl.querySelector('[data-k="hb"]') as HTMLSpanElement;
-    this.lampBelt = this.advisorEl.querySelector('[data-k="sb"]') as HTMLSpanElement;
-    this.lampEngine = this.advisorEl.querySelector('[data-k="en"]') as HTMLSpanElement;
+    this.lampBlinkL = this.advisorEl.querySelector('[data-k="bl"]') as HTMLButtonElement;
+    this.lampHazard = this.advisorEl.querySelector('[data-k="hz"]') as HTMLButtonElement;
+    this.lampBlinkR = this.advisorEl.querySelector('[data-k="br"]') as HTMLButtonElement;
+    this.lampHandbrake = this.advisorEl.querySelector('[data-k="hb"]') as HTMLButtonElement;
+    this.lampBelt = this.advisorEl.querySelector('[data-k="sb"]') as HTMLButtonElement;
+    this.lampEngine = this.advisorEl.querySelector('[data-k="en"]') as HTMLButtonElement;
+
+    // Nối sự kiện bấm trực tiếp cho 6 nút điều khiển trên cụm đồng hồ
+    this.lampBlinkL.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onBlinker(-1);
+      this.lampBlinkL.blur();
+    });
+    this.lampHazard.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onToggleHazard();
+      this.lampHazard.blur();
+    });
+    this.lampBlinkR.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onBlinker(1);
+      this.lampBlinkR.blur();
+    });
+    this.lampHandbrake.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onToggleHandbrake();
+      this.lampHandbrake.blur();
+    });
+    this.lampBelt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onToggleSeatbelt();
+      this.lampBelt.blur();
+    });
+    this.lampEngine.addEventListener('click', (e) => {
+      e.stopPropagation();
+      actions.onToggleEngine();
+      this.lampEngine.blur();
+    });
 
     // ===== 5. Màn hình bắt buộc xoay ngang khi vào sa hình trên điện thoại dọc =====
     this.portraitLockOverlay = document.createElement('div');
@@ -1046,6 +1097,8 @@ export class Phase1Hud {
     }
 
     this.mirrorToggleBtn.classList.toggle('active', opts.mirrorsAnyOn);
+    this.mirrorQuickBtn.classList.toggle('active', opts.mirrorsAnyOn);
+    this.setBtnContent(this.mirrorQuickBtn, opts.mirrorsAnyOn ? 'Gương: Bật' : 'Gương: Tắt', 'mirror');
     this.setBtnContent(this.weatherBtn, WEATHER_LABELS[opts.weather], WEATHER_ICONS[opts.weather]);
 
     const isExam = opts.mode === 'exam';
@@ -1252,6 +1305,39 @@ export class Phase1Hud {
         else ctx.lineTo(px, py);
       });
       ctx.stroke();
+    }
+
+    // 1b. Đa giác bê tông (đường chữ S trên bố cục SVG) & đảo cỏ giúp nhận diện hình học sân trên GPS
+    if (this.layout.concretePolygons && this.layout.concretePolygons.length > 0) {
+      ctx.fillStyle = '#475569';
+      for (const poly of this.layout.concretePolygons) {
+        if (poly.outer.length < 3) continue;
+        ctx.beginPath();
+        poly.outer.forEach((p, idx) => {
+          const [px, py] = toLocal(p.x, p.z);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    if (this.layout.layoutKind === 'svg') {
+      for (const isl of this.layout.grassPolygons) {
+        if (isl.outer.length < 3) continue;
+        ctx.beginPath();
+        isl.outer.forEach((p, idx) => {
+          const [px, py] = toLocal(p.x, p.z);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(30, 64, 38, 0.85)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(202, 154, 46, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
 
     // Vạch vàng canh dừng (Bài 2, Bài 3, Bài 8) trên GPS minimap

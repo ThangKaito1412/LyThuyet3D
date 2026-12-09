@@ -69,9 +69,9 @@ export class RealTimeMirrorSystem {
     this.isSoftwareGl = isSoftwareGl;
 
     this.cams = {
-      left: new THREE.PerspectiveCamera(46, 2.0, 0.25, 640),
+      left: new THREE.PerspectiveCamera(54, 1.85, 0.22, 640),
       center: new THREE.PerspectiveCamera(50, 2.5, 0.35, 640),
-      right: new THREE.PerspectiveCamera(48, 2.0, 0.25, 640),
+      right: new THREE.PerspectiveCamera(54, 1.85, 0.22, 640),
       rearWheel: new THREE.PerspectiveCamera(56, 1.75, 0.18, 640),
     };
 
@@ -198,8 +198,9 @@ export class RealTimeMirrorSystem {
       cam.updateMatrixWorld(true);
     };
 
-    placeCam(this.cams.left, halfW + 0.14, 0.94, L - 0.68, halfW + 0.58, 0.72, -14.5);
-    placeCam(this.cams.right, -(halfW + 0.14), 0.94, L - 0.68, -(halfW + 0.58), 0.68, -14.5);
+    // Chỉnh gương trái/phải hơi chúc xuống mặt đường để thấy rõ lốp sau và vạch vàng canh dừng
+    placeCam(this.cams.left, halfW + 0.16, 0.98, L - 0.62, halfW + 0.26, -0.18, -3.2);
+    placeCam(this.cams.right, -(halfW + 0.16), 0.98, L - 0.62, -(halfW + 0.26), -0.18, -3.2);
     placeCam(this.cams.center, 0, roofY - 0.18, 0.14, 0, 0.98, -24.0);
     // Cam bánh sau nhìn dọc sườn phải xuống lốp sau phải + góc đuôi xe + vạch giới hạn khi lùi ghép dọc/ngang
     placeCam(this.cams.rearWheel, -(halfW + 0.34), 1.46, 0.72, -halfW + 0.06, 0.14, -1.85);

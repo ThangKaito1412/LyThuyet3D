@@ -1,5 +1,6 @@
 import type {
   ConcretePadSpec,
+  ConcretePolygonSpec,
   CourseRampSpec,
   Pose2D,
   RailCrossingSpec,
@@ -57,6 +58,13 @@ export interface SvgWheelTrack {
   pairGap: number;
 }
 
+export interface SvgCrosswalk {
+  center: Vec2;
+  yaw: number;
+  roadWidth: number;
+  depth: number;
+}
+
 export interface SvgMapLayout {
   scaleMetersPerSvgUnit: number;
   fenceBounds: RectBox;
@@ -76,6 +84,8 @@ export interface SvgMapLayout {
   referenceRoute: { p: Vec2; bai: number | null }[];
   ramp: Pick<CourseRampSpec, 'startCenter' | 'forward' | 'yaw' | 'roadWidth' | 'upLength' | 'crestLength' | 'downLength'>;
   railCrossing: Pick<RailCrossingSpec, 'center' | 'yaw' | 'roadWidth' | 'railGauge'>;
+  /** Vạch đi bộ Bài 2 đọc từ map-world.json (nếu có) */
+  crosswalkBai2?: SvgCrosswalk;
   laneLetters: { code: 'B' | 'C' | 'D' | 'E'; position: Vec2 }[];
   wheelTracks: SvgWheelTrack[];
 }
@@ -133,6 +143,14 @@ export function loadSvgMap(): SvgMapLayout {
       roadWidth: j.railCrossing.roadWidth,
       railGauge: j.railCrossing.railGauge,
     },
+    crosswalkBai2: j.crosswalkBai2
+      ? {
+          center: v2(j.crosswalkBai2.center as Pt),
+          yaw: j.crosswalkBai2.yaw,
+          roadWidth: j.crosswalkBai2.roadWidth,
+          depth: j.crosswalkBai2.depth,
+        }
+      : undefined,
     laneLetters: (j.laneLetters as any[]).map((l) => ({ code: l.ma, position: v2(l.p as Pt) })),
     wheelTracks: (j.wheelTracks as any[]).map((w) => ({ lane: w.lan, a: v2(w.a as Pt), b: v2(w.b as Pt), pairGap: w.cach_doi_m })),
   };
@@ -146,6 +164,11 @@ export function svgRoadSurfaces(map: SvgMapLayout): RoadSurface[] {
 /** Đa giác cỏ theo định dạng `CourseLayout.grassPolygons`. */
 export function svgGrassPolygons(map: SvgMapLayout): { outer: Vec2[]; holes: Vec2[][] }[] {
   return map.grassPolygons.map((g) => ({ outer: g.outer, holes: [] }));
+}
+
+/** Đa giác bê tông theo định dạng `CourseLayout.concretePolygons`. */
+export function svgConcretePolygons(map: SvgMapLayout): ConcretePolygonSpec[] {
+  return map.concretePolygons.map((c) => ({ id: c.id, outer: c.outer, holes: [] }));
 }
 
 /** Tuyến tham chiếu (tim) dùng cho `CourseLayout.referenceLoop`. */

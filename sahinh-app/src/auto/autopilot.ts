@@ -219,6 +219,7 @@ export class AutopilotController {
       { stationId: 'ket_thuc' },
     ];
     this.fullCourseSegments = [];
+    let loopCursor = 0;
     for (let i = 0; i < seq.length; i++) {
       const item = seq[i];
       const stPts = buildStationReferencePath(this.layout, this.spec, item.stationId, item.passIndex ?? 1);
@@ -236,30 +237,36 @@ export class AutopilotController {
           nextItem.stationId,
           nextItem.passIndex ?? 1,
         );
-        const connPts = this.extractLoopSlice(stPts[stPts.length - 1], nextPts[0]);
-        if (connPts.length >= 2) {
+        const extracted = this.extractLoopSlice(stPts[stPts.length - 1], nextPts[0], loopCursor);
+        loopCursor = extracted.nextCursor;
+        if (extracted.points.length >= 2) {
           this.fullCourseSegments.push({
             kind: 'connector',
             stationId: nextItem.stationId,
             passIndex: nextItem.passIndex,
-            path: resamplePolyline(connPts, 0.6),
+            path: resamplePolyline(extracted.points, 0.6),
           });
         }
       }
     }
   }
 
-  private extractLoopSlice(fromPt: Vec2, toPt: Vec2): Vec2[] {
+  private extractLoopSlice(
+    fromPt: Vec2,
+    toPt: Vec2,
+    minStartIdx = 0,
+  ): { points: Vec2[]; nextCursor: number } {
     // Đường tim tham chiếu có đoạn thẳng rất dài chỉ 2 đỉnh -> phải chia nhỏ 0,5 m trước khi tìm điểm gần nhất,
-    // nếu không có thể chọn nhầm đỉnh của vòng khác và xe quẹo ngang ra ngoài đường nối.
+    // đồng thời dùng con trỏ đơn điệu minStartIdx để không nhảy nhầm khi 1 trục đường được đi qua 2 lượt ngược chiều.
     if (!this.denseLoop) {
       this.denseLoop = resamplePolyline(this.layout.referenceLoop, 0.5).points;
     }
     const loop = this.denseLoop;
-    if (loop.length < 2) return [fromPt, toPt];
-    let i0 = 0;
+    if (loop.length < 2) return { points: [fromPt, toPt], nextCursor: minStartIdx };
+    const startSearch = clamp(minStartIdx, 0, loop.length - 1);
+    let i0 = startSearch;
     let d0 = Infinity;
-    for (let i = 0; i < loop.length; i++) {
+    for (let i = startSearch; i < loop.length; i++) {
       const d = Math.hypot(loop[i].x - fromPt.x, loop[i].z - fromPt.z);
       if (d < d0) {
         d0 = d;
@@ -275,11 +282,18 @@ export class AutopilotController {
         i1 = i;
       }
     }
-    let slice = loop.slice(i0, Math.max(i0 + 1, i1 + 1));
+    // Nếu đích toPt đã nằm phía sau hoặc sát ngay fromPt (ví dụ cuối Bài 2 đã vượt quá đầu Bài 3) -> bỏ qua đoạn nối để không đi ngược
+    if (i1 <= i0 + 1 && d1 > 1.2) {
+      return { points: [], nextCursor: i0 };
+    }
+    const slice = loop.slice(i0, Math.max(i0 + 1, i1 + 1));
     // Bỏ các điểm sát hai đầu để không bị quay lùi (điểm gần nhất có thể nằm quá đích vài chục cm)
     while (slice.length > 0 && Math.hypot(slice[slice.length - 1].x - toPt.x, slice[slice.length - 1].z - toPt.z) < 0.9) slice.pop();
     while (slice.length > 0 && Math.hypot(slice[0].x - fromPt.x, slice[0].z - fromPt.z) < 0.9) slice.shift();
-    return [fromPt, ...slice, toPt];
+    if (slice.length === 0 && Math.hypot(toPt.x - fromPt.x, toPt.z - fromPt.z) < 1.5) {
+      return { points: [], nextCursor: i1 };
+    }
+    return { points: [fromPt, ...slice, toPt], nextCursor: i1 };
   }
 
   private prepareStation(stationId: StationId, passIndex: 1 | 2 | 3 | 4): void {
@@ -378,7 +392,7 @@ export class AutopilotController {
         return holdInput;
       }
       if (seg.kind === 'connector') {
-        return this.stepConnector(dt, physics, seg.path);
+        return this.stepConnector(dt, physics, seg.path, seg.stationId, seg.passIndex, trafficLights);
       }
     }
 
@@ -394,7 +408,13 @@ export class AutopilotController {
       case 'nga_tu':
         return this.stepNgaTu(dt, physics, trafficLights);
       case 'quanh_co':
-        return this.stepPathFollowStation(dt, physics, 'quanh_co', 2.2, 2.6);
+        return this.stepPathFollowStation(
+          dt,
+          physics,
+          'quanh_co',
+          this.layout.layoutKind === 'svg' ? 1.85 : 2.2,
+          this.layout.layoutKind === 'svg' ? 1.95 : 2.6,
+        );
       case 'ghep_doc':
         return this.stepGhepDoc(dt, physics);
       case 'duong_sat':
@@ -434,7 +454,14 @@ export class AutopilotController {
     }
   }
 
-  private stepConnector(dt: number, physics: VehiclePhysics, path: ResampledPath): ControlInput {
+  private stepConnector(
+    dt: number,
+    physics: VehiclePhysics,
+    path: ResampledPath,
+    nextStationId: StationId,
+    nextPassIndex: 1 | 2 | 3 | 4 | undefined,
+    trafficLights: IntersectionLightState,
+  ): ControlInput {
     const s = physics.state;
     // Khúc cua gắt phía trước (đổi hướng > 0,6 rad trong ~9 m) -> giảm tốc & nhìn gần để bám sát góc, tránh quét ra vỉa
     const turnAhead = sampleLookahead(path, s.x, s.z, 9, this.pathHintIdx);
@@ -465,7 +492,23 @@ export class AutopilotController {
       this.advanceSegmentOrFinish(physics);
     }
 
-    const targetMs = sharpAhead ? 2.2 : Math.abs(steerDeg) > 200 ? 2.8 : 4.2;
+    let targetMs =
+      Math.abs(steerDeg) > 350 ? 1.55 : sharpAhead ? 2.2 : Math.abs(steerDeg) > 200 ? 2.8 : 4.2;
+
+    // Nếu đoạn nối sắp đi vào Ngã tư Bài 5: chủ động rà tốc độ từ xa để tuyệt đối không lố vạch vàng khi đèn chuyển đỏ/vàng
+    if (nextStationId === 'nga_tu' && sample.remainingM < 10.0) {
+      const nextPass =
+        this.layout.intersection.passes.find((p) => p.passIndex === (nextPassIndex ?? 1)) ??
+        this.layout.intersection.passes[0];
+      const light = trafficLights[nextPass.axis];
+      const riskyLight = light.color !== 'green' || light.remainingSec <= 5;
+      if (riskyLight) {
+        targetMs = Math.min(targetMs, sample.remainingM > 4.5 ? 2.0 : 1.05);
+      } else if (sample.remainingM < 5.0) {
+        targetMs = Math.min(targetMs, 3.0);
+      }
+    }
+
     return this.driveForward(dt, physics, targetMs, steerDeg, 1);
   }
 
@@ -531,8 +574,10 @@ export class AutopilotController {
 
     const releaseRate = s.speed < 1.2 ? 0.75 : 2.2;
     this.mtClutchVal = Math.max(0, this.mtClutchVal - releaseRate * dt);
-    if (s.rpm < 1050 && s.speed < 1.4) {
-      this.mtClutchVal = Math.max(this.mtClutchVal, 0.48);
+    if (s.speed < 0.7 && s.rpm < 1200) {
+      this.mtClutchVal = Math.max(this.mtClutchVal, 0.62);
+    } else if (s.rpm < 1080 && s.speed < 1.5) {
+      this.mtClutchVal = Math.max(this.mtClutchVal, 0.5);
     }
 
     const err = targetSpeedMs - s.speed;
@@ -736,8 +781,9 @@ export class AutopilotController {
       const targetGap = 0.24;
       const distToStop = m.distanceM - targetGap;
 
+      const upGradePct = Math.round(this.layout.ramp.upGrade * 100);
       if (this.stopPhase === 'approach') {
-        this.stepText = 'Bài 3: Lên dốc 10%, canh dừng cách vạch 20–25 cm';
+        this.stepText = `Bài 3: Lên dốc ${upGradePct}%, canh dừng 2 bánh sau cán vạch vàng`;
         const vMax = distToStop > 3.5 ? 2.8 : distToStop > 1.0 ? 1.4 : 0.6;
         if (distToStop <= 0.12) {
           this.stopPhase = 'braking';
@@ -767,30 +813,39 @@ export class AutopilotController {
 
       if (this.stopPhase === 'hill_launch') {
         this.phaseTimer += dt;
+        const steepHill = this.layout.ramp.upGrade > 0.12;
         this.stepText =
           s.transmission === 'MT'
-            ? 'Bài 3 (MT): Mớm ga, nhả côn điểm bám rồi hạ phanh tay vượt dốc'
-            : 'Bài 3 (AT): Nhả phanh chân, đạp ga đều rồi hạ phanh tay vượt dốc';
+            ? `Bài 3 (MT): Mớm ga, nhả côn điểm bám rồi hạ phanh tay vượt dốc ${upGradePct}%`
+            : `Bài 3 (AT): Nhả phanh chân, đạp ga đều rồi hạ phanh tay vượt dốc ${upGradePct}%`;
 
         if (s.transmission === 'AT') {
           if (s.autoSelector !== 'D') physics.setAutoSelector('D', 0.6);
-          if (this.phaseTimer > 0.15 && s.handbrake) {
+          if (this.phaseTimer > 0.18 && s.handbrake) {
             physics.setHandbrake(false);
           }
           if (s.speed > 1.2) {
             this.stopPhase = 'exit';
           }
-          return { throttle: 0.48, brake: 0, clutch: 0, steerAxis: 0, steerTargetDeg: steerDeg, autoCenterSteer: false };
+          return {
+            throttle: steepHill ? 0.62 : 0.48,
+            brake: 0,
+            clutch: 0,
+            steerAxis: 0,
+            steerTargetDeg: steerDeg,
+            autoCenterSteer: false,
+          };
         }
 
-        // MT đề-pa chuẩn: giữ phanh tay nâng vòng tua ~2000 v/p ở nửa côn nhẹ (0.62), rồi hạ phanh tay và nhả côn mượt
+        // MT đề-pa chuẩn (hỗ trợ cả dốc 10% và dốc > 15%): giữ phanh tay nâng tua ~2200 v/p ở điểm bám rồi hạ phanh tay
         if (s.manualGear !== 1) {
           physics.setManualGear(1, 1.0);
         }
-        if (this.phaseTimer < 0.35) {
-          this.mtClutchVal = Math.max(0.62, this.mtClutchVal - 1.2 * dt);
+        if (this.phaseTimer < 0.38) {
+          const targetClutch = steepHill ? 0.56 : 0.62;
+          this.mtClutchVal = Math.max(targetClutch, this.mtClutchVal - 1.3 * dt);
           return {
-            throttle: s.rpm > 2400 ? 0.32 : 0.52,
+            throttle: s.rpm > 2600 ? 0.36 : steepHill ? 0.64 : 0.52,
             brake: 0,
             clutch: this.mtClutchVal,
             steerAxis: 0,
@@ -801,16 +856,16 @@ export class AutopilotController {
         if (s.handbrake) {
           physics.setHandbrake(false);
         }
-        const releaseRate = s.speed < 0.6 ? 0.32 : 0.65;
+        const releaseRate = s.speed < 0.6 ? 0.34 : 0.68;
         this.mtClutchVal = Math.max(0, this.mtClutchVal - releaseRate * dt);
-        if (s.rpm < 1250 && s.speed < 1.2) {
-          this.mtClutchVal = Math.max(this.mtClutchVal, 0.52);
+        if (s.rpm < 1300 && s.speed < 1.2) {
+          this.mtClutchVal = Math.max(this.mtClutchVal, 0.5);
         }
-        if (s.speed > 1.6 && this.mtClutchVal <= 0.05) {
+        if (s.speed > 1.5 && this.mtClutchVal <= 0.05) {
           this.stopPhase = 'exit';
         }
         return {
-          throttle: s.rpm > 3100 ? 0.25 : 0.6,
+          throttle: s.rpm > 3200 ? 0.28 : steepHill ? 0.72 : 0.6,
           brake: 0,
           clutch: this.mtClutchVal,
           steerAxis: 0,
@@ -820,11 +875,11 @@ export class AutopilotController {
       }
     }
 
-    this.stepText = 'Bài 3: Đã vượt đỉnh dốc — rà phanh xuống dốc chậm rãi';
+    this.stepText = 'Bài 3: Đã vượt đỉnh dốc — rà phanh thả dốc đều xuống đường bằng';
     if (sample.remainingM < 1.2) {
       this.advanceSegmentOrFinish(physics);
     }
-    const downSpeed = s.slopeGrade < -0.02 ? 2.6 : 3.4;
+    const downSpeed = s.slopeGrade < -0.02 ? 2.5 : 3.4;
     return this.driveForward(dt, physics, downSpeed, steerDeg, 1);
   }
 
@@ -909,7 +964,7 @@ export class AutopilotController {
     this.pathHintIdx = sample.nearestIndex;
     const steerDeg = computePurePursuitSteerDeg(s, this.spec, sample.target, false);
 
-    if (m.distanceM < -0.1) {
+    if (m.distanceM < -0.04) {
       this.ntCrossed = true;
     }
 
@@ -917,21 +972,21 @@ export class AutopilotController {
       !this.ntCrossed &&
       (light.color === 'red' ||
         light.color === 'yellow' ||
-        (light.color === 'green' && light.remainingSec <= 3 && m.distanceM > 0.6));
+        (light.color === 'green' && light.remainingSec <= 4 && m.distanceM > 0.35));
 
-    if (mustWaitLight && m.distanceM > -0.15) {
-      const distToStop = m.distanceM - 0.24;
-      if (distToStop <= 0.16) {
+    if (mustWaitLight && m.distanceM > -0.04) {
+      const distToStop = m.distanceM - 0.25;
+      if (distToStop <= 0.14) {
         this.ntStopped = true;
-        this.stepText = `Bài 5 (Lượt ${pass.passIndex}): Chờ đèn xanh (${light.remainingSec}s)`;
+        this.stepText = `Bài 5 (Lượt ${pass.passIndex}): Dừng trước vạch vàng chờ đèn xanh (${light.remainingSec}s)`;
         return this.brakeToStop(physics, steerDeg);
       }
-      this.stepText = `Bài 5 (Lượt ${pass.passIndex}): Giảm tốc dừng trước vạch đèn đỏ`;
-      const vMax = distToStop > 3.5 ? 2.8 : 1.1;
+      this.stepText = `Bài 5 (Lượt ${pass.passIndex}): Giảm tốc dừng trước vạch vàng đèn đỏ`;
+      const vMax = distToStop > 3.5 ? 2.4 : distToStop > 1.2 ? 1.2 : 0.55;
       return this.driveForward(dt, physics, vMax, steerDeg, 1);
     }
 
-    // Nếu trước đó đã dừng và nay vừa xanh -> tiến qua dứt khoát
+    // Nếu trước đó đã dừng trước vạch và đèn chưa chuyển xanh -> giữ phanh đứng yên
     if (this.ntStopped && light.color !== 'green') {
       return this.brakeToStop(physics, steerDeg);
     }
@@ -941,7 +996,7 @@ export class AutopilotController {
       if (s.blinker !== 0) physics.setBlinker(s.blinker);
       this.advanceSegmentOrFinish(physics);
     }
-    const spd = pass.maneuver === 'straight' ? 3.8 : 2.6;
+    const spd = pass.maneuver === 'straight' ? 3.8 : 2.5;
     return this.driveForward(dt, physics, spd, steerDeg, 1);
   }
 
@@ -965,24 +1020,30 @@ export class AutopilotController {
     const bayCenterU = bayCenterLoc.u;
     // Chuồng mở về phía bên TRÁI (+v = +X) hay PHẢI (-v) tùy bố cục
     const baySign = bayCenterLoc.v >= 0 ? 1 : -1;
-    const bayMouthV = baySign * halfEd;
+    // Tính tọa độ miệng chuồng thực từ tâm ô đỗ (trùng khớp tuyệt đối với baySign*halfEd trên QCVN và chính xác cho SVG)
+    const bayMouthV = bayCenterLoc.v - baySign * (Ld * 0.5);
     const bodyCenterAhead = (dim.wheelbase + dim.frontOverhang - dim.rearOverhang) * 0.5;
     // Điểm dừng trục sau trong chuồng sao cho 4 góc xe lọt gọn chính giữa chuồng
     const targetRearV = bayMouthV + baySign * (Ld * 0.5 + bodyCenterAhead);
-    const approachV = baySign * (halfEd - dim.width * 0.5 - 0.34);
+    const approachV = bayMouthV - baySign * (dim.width * 0.5 + 0.34);
     const maxDeg = this.spec.maxSteeringWheelDeg;
     const bayYaw = zone.yaw; // westYaw (-PI/2) khi đầu xe hướng ra cửa chuồng (-X)
 
-    // Nếu chuồng bên trái (+1): mở góc đánh lái PHẢI (-maxDeg), lùi vào đánh lái TRÁI (+maxDeg), tiến ra đánh lái TRÁI (+maxDeg)
+    // Trên bản đồ SVG, bãi ghép dọc mở cửa về hướng Bắc -> sau khi đỗ xong xe thoát ra ngược hướng vào (rẽ phải quay lên Bắc)
+    const isReverseExit = Math.cos(st7.exitPose.yaw - origin.yaw) < -0.5;
+    const exitYawTarget = isReverseExit ? st7.exitPose.yaw : origin.yaw;
+
+    // Nếu chuồng bên trái (+1): mở góc đánh lái PHẢI (-maxDeg), lùi vào đánh lái TRÁI (+maxDeg)
     const swingSteer = -baySign * maxDeg;
     const revLockSteer = baySign * maxDeg;
-    const exitTurnSteer = baySign * maxDeg;
+    const exitTurnSteer = (isReverseExit ? -baySign : baySign) * maxDeg;
 
     if (this.gdPhase === 'approach') {
       this.stepText = 'Bài 7 (Bước 1/5): Bám song song sát cửa chuồng bên trái';
-      const targetPt = localToWorld(origin, Math.min(loc.u + 3.0, bayCenterU + 1.4), approachV);
+      const targetPt = localToWorld(origin, Math.min(loc.u + 3.0, bayCenterU + 1.8), approachV);
       const steerDeg = computePurePursuitSteerDeg(s, this.spec, targetPt, false);
-      if (loc.u >= bayCenterU - 2.35) {
+      const swingLeadU = this.layout.layoutKind === 'svg' ? 1.72 : 2.35;
+      if (loc.u >= bayCenterU - swingLeadU) {
         this.gdPhase = 'swing_left';
       }
       return this.driveForward(dt, physics, 1.55, steerDeg, 1);
@@ -1060,7 +1121,7 @@ export class AutopilotController {
       const remainingToMouth = (loc.v - bayMouthV) * baySign;
       if (remainingToMouth <= 0.7) {
         const steerReady =
-          baySign > 0 ? s.steeringWheelDeg >= maxDeg - 15 : s.steeringWheelDeg <= -maxDeg + 15;
+          exitTurnSteer > 0 ? s.steeringWheelDeg >= maxDeg - 15 : s.steeringWheelDeg <= -maxDeg + 15;
         if (Math.abs(s.speed) < 0.08 && steerReady) {
           this.gdPhase = 'exit_turn';
         }
@@ -1070,7 +1131,7 @@ export class AutopilotController {
     }
 
     if (this.gdPhase === 'exit_turn') {
-      const yawDiff = normalizeAngle(origin.yaw - s.yaw);
+      const yawDiff = normalizeAngle(exitYawTarget - s.yaw);
       if (Math.abs(yawDiff) < 0.14) {
         this.gdPhase = 'exit_done';
       }
@@ -1078,6 +1139,15 @@ export class AutopilotController {
     }
 
     // exit_done: chạy thẳng ra khỏi cổng kết thúc Bài 7
+    if (isReverseExit) {
+      const exLoc = worldToLocal(st7.exitPose, { x: s.x, z: s.z });
+      const outTarget = localToWorld(st7.exitPose, Math.max(exLoc.u + 3.5, 4.0), 0);
+      const steerDeg = computePurePursuitSteerDeg(s, this.spec, outTarget, false);
+      if (exLoc.u >= 1.8) {
+        this.advanceSegmentOrFinish(physics);
+      }
+      return this.driveForward(dt, physics, 3.0, steerDeg, 1);
+    }
     const outTarget = localToWorld(origin, exitLoc.u + 4.5, 0);
     const steerDeg = computePurePursuitSteerDeg(s, this.spec, outTarget, false);
     if (loc.u >= exitLoc.u + 1.8) {
@@ -1246,10 +1316,10 @@ export class AutopilotController {
 
     const outTarget = localToWorld(origin, exitLoc.u + 4.5, 0);
     const steerDeg = computePurePursuitSteerDeg(s, this.spec, outTarget, false);
-    if (loc.u >= exitLoc.u + 1.5) {
+    if (loc.u >= exitLoc.u + 0.6) {
       this.advanceSegmentOrFinish(physics);
     }
-    return this.driveForward(dt, physics, 3.2, steerDeg, 1);
+    return this.driveForward(dt, physics, this.fullCourse ? 2.4 : 3.2, steerDeg, 1);
   }
 
   // =========================================================================

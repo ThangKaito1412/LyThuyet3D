@@ -199,9 +199,18 @@ export interface Bounds2D {
   maxZ: number;
 }
 
+export interface CurbObstaclePolygon {
+  /** Đa giác kín của đảo cỏ / bờ lề không được phép chạy xuyên qua */
+  points: readonly Vec2[];
+  /** Bề rộng mép lề mở rộng ra phía lòng đường (m), mặc định ~0,15 m */
+  margin: number;
+}
+
 export interface GroundSampler {
   heightAt(x: number, z: number): number;
   /** Giới hạn hàng rào bao quanh sân để xe không bao giờ vượt ra khỏi map */
   fenceBounds?: Bounds2D;
+  /** Danh sách đảo cỏ / bó vỉa cứng chặn xe không cho chạy xuyên lên lề */
+  curbPolygons?: readonly CurbObstaclePolygon[];
 }
 
