@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "three": ["../node_modules/@types/three"],
+      "three/examples/jsm/*": ["../node_modules/@types/three/examples/jsm/*"],
+      "three/*": ["../node_modules/@types/three/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

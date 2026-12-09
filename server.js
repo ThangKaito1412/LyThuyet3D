@@ -328,6 +328,18 @@ app.post('/api/tts', async (req, res) => {
 
 app.use('/img', express.static(path.join(appDir, 'img'), { maxAge: '1h' }));
 app.use('/assets', express.static(path.join(appDir, 'assets'), { maxAge: '1h' }));
+app.use(
+  '/sahinh',
+  express.static(path.join(appDir, 'sahinh'), {
+    etag: true,
+    maxAge: 0,
+    setHeaders: (res) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    },
+  }),
+);
 
 function sendFreshIndex(res) {
   if (!fs.existsSync(indexFile)) {
@@ -344,7 +356,12 @@ app.get(['/', '/index.html'], (_req, res) => {
 });
 
 app.use((req, res) => {
-  if (req.path.startsWith('/img/') || req.path.startsWith('/assets/') || req.path.startsWith('/api/')) {
+  if (
+    req.path.startsWith('/img/') ||
+    req.path.startsWith('/assets/') ||
+    req.path.startsWith('/api/') ||
+    req.path.startsWith('/sahinh/')
+  ) {
     return res.status(404).send('Not found');
   }
   sendFreshIndex(res);

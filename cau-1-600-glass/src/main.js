@@ -556,7 +556,7 @@ window.addEventListener('popstate', e => {
   R = st; render();
 });
 const rail = () => `<div class="brand"><div class="lg">${ic('wheel')}</div><div><b>Lái xe B · 3D</b><span>Hạng ${clsCode()} · ${bankName()} câu</span></div><button class="ib hide" data-act="rail" title="Ẩn thanh bên" aria-label="Ẩn thanh bên">${ic('l')}</button></div>` +
-  TABS.map(t => `<button class="nv ${tabOn() === t[0] ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${ic(t[1])}${t[2]}</button>`).join('') +
+  TABS.map(t => `<button class="nv ${tabOn() === t[0] ? 'on' : ''}" data-act="tab" data-v="${t[0]}">${ic(t[1])}${t[2]}</button>` + (t[0] === 'exams' ? `<button class="nv" data-act="sahinh">${ic('wheel')}Sa hình 3D</button>` : '')).join('') +
   `<div class="rp"><div class="row"><b style="font-size:.9rem">Tiến độ</b><span class="sp"></span><span class="small muted">${stats().ok}/${bankN()}</span></div><div class="bar" style="margin-top:8px"><i style="width:${pc(stats().ok, bankN()) * 100}%"></i></div><button class="btn sm" style="width:100%;margin-top:12px" data-act="theme">${ic('moon')}Đổi giao diện</button></div>`;
 const tabOn = () => R.v === 'q' ? (S.mode === 'exam' ? 'exams' : 'learn') : (R.v === 'cat' ? 'learn' : R.v === 'theory1' ? 'theory' : R.v === 'result' ? 'exams' : R.v);
 function chrome() {
@@ -656,6 +656,11 @@ function home() {
     <div class="ti" style="background:${grad(['#6a7bff', '#22c58b'])}">${ic('cube')}</div>
     <div class="sp"><h3>Lý thuyết 3D tương tác</h3><p>11 chuyên đề cốt lõi</p></div>
     <div class="thbmeta"><b>${ts.done}/${ts.total}</b><span>hoàn thành</span></div>${ic('r')}
+  </button>
+  <button class="g thbanner s6 wide" data-act="sahinh">
+    <div class="ti" style="background:${grad(['#2563eb', '#0ea5e9'])}">${ic('wheel')}</div>
+    <div class="sp"><h3>Sa hình 3D · Tập lái trong hình</h3><p>Hạng B · Số sàn &amp; Tự động · Sân phẳng &amp; Dốc 10%</p></div>
+    <div class="thbmeta"><b>GĐ1</b><span>chạy thử</span></div>${ic('r')}
   </button>
   <div class="s6 wide" style="margin-top:2px"><div class="sec" style="margin-top:10px"><h2>Ôn theo nhóm</h2><button data-act="tab" data-v="learn">Xem tất cả</button></div>
   <div class="hs">${Object.keys(CAT).map(c => { const x = catStat(+c); return `<button class="g cc" data-act="list" data-k="cat${c}"><div class="top"><div class="ti" style="width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:${grad(CAT[c].c)}">${ic(CAT[c].ic)}</div>${ring(pc(x.ok, x.n), 46, 5, '')}</div><h3>${CAT[c].n}</h3><div class="n">${x.ok}/${x.n} câu đúng</div></button>`; }).join('')}</div></div>
@@ -941,7 +946,7 @@ function exams() {
   const r = rule(), sets = Array.from({ length: 20 }, (_, i) => i + 1);
   const cell = id => { const x = DB.exams[KEY(id)]; return `<button class="g sc ${x ? (x.pass ? 'p' : 'f') : 'n'}" data-act="exam" data-id="${id}"><b>Đề số ${id}</b><div class="bd">${x ? ic(x.pass ? 'ck' : 'x') : ic('play')}</div><small>${x ? x.score + '/' + x.total : 'Chưa thi'}</small></button>`; };
   const done = sets.filter(i => DB.exams[KEY(i)]).length;
-  return `${head('Thi thử', 'Mô phỏng kỳ sát hạch lý thuyết · Hạng ' + clsCode(), `<button class="btn sm" data-act="clsedit">${ic('wheel')}Đổi hạng</button>`)}
+  return `${head('Thi thử', 'Mô phỏng kỳ sát hạch lý thuyết · Hạng ' + clsCode(), `<div class="row" style="gap:8px"><button class="btn sm pri" data-act="sahinh">${ic('wheel')}Sa hình 3D</button><button class="btn sm" data-act="clsedit">${ic('wheel')}Đổi hạng</button></div>`)}
   <div class="seg g" data-lkey="exam-reg" style="margin-bottom:12px">${Object.keys(REG).map(k => `<button class="${DB.set.reg === k ? 'on' : ''}" data-act="sreg" data-v="${k}">${REG[k]}</button>`).join('')}</div>
   <div class="rules" style="margin-bottom:10px"><span class="pill">${ic('exam')}${r.count} câu</span><span class="pill">${ic('timer')}${r.min} phút</span><span class="pill">${ic('ck')}Đạt ≥ ${r.pass}/${r.count}</span><span class="pill crit">${ic('warn')}Sai câu điểm liệt = trượt</span></div>
   <p class="small muted" style="margin:0 4px 16px">Cơ cấu mỗi đề: ${compText(r)}.${DB.set.reg === 'y27' ? ' Văn bản chưa công bố cơ cấu theo chương cho đề mới, nên ứng dụng chia theo tỉ lệ của đề hiện hành.' : ''}</p>
@@ -1250,6 +1255,7 @@ function startCustom(o) { const list = buildCustom(newSeed(), o); startExam({ id
 /* ================= xử lý sự kiện ================= */
 const A = {
   tab: d => guard(() => nav(d.v, d.t ? { t: d.t } : {})),
+  sahinh: () => guard(() => { window.location.href = `/sahinh/?v=${Date.now()}`; }),
   rail: () => { DB.set.rail = DB.set.rail ? 0 : 1; save(); chrome(); setTimeout(resize, 60); },
   theme: () => { DB.set.theme = ({ auto: 'dark', dark: 'light', light: 'dark' })[DB.set.theme]; save(); applyTheme(); chrome(); },
   cont: () => { const l = LISTS.all.f(); startStudy(l, Math.max(0, l.indexOf(DB.last)), 'Tất cả câu hỏi'); },

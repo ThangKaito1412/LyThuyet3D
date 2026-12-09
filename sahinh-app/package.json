@@ -1,0 +1,17 @@
+{
+  "name": "sahinh-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Phân hệ mô phỏng sa hình 3D ôn thi sát hạch lái xe",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/phase1.test.mjs && node tests/phase2.test.mjs && node tests/phase3.test.mjs && node tests/phase4.test.mjs && node tests/phase5.test.mjs",
+    "test:p1": "node tests/phase1.test.mjs",
+    "test:p2": "node tests/phase2.test.mjs",
+    "test:p3": "node tests/phase3.test.mjs",
+    "test:p4": "node tests/phase4.test.mjs",
+    "test:p5": "node tests/phase5.test.mjs",
+    "typecheck": "tsc --noEmit"
+  }
+}
