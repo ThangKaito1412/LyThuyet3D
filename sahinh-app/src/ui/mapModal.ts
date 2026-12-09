@@ -392,14 +392,21 @@ export class SchematicMapModal {
     }
 
     // Các đảo cỏ nổi viền vàng
-    for (const isl of this.layout.grassIslands) {
-      const iMin = this.worldToScreen({ x: isl.bounds.minX, z: isl.bounds.minZ });
-      const iMax = this.worldToScreen({ x: isl.bounds.maxX, z: isl.bounds.maxZ });
+    for (const isl of this.layout.grassPolygons) {
+      ctx.beginPath();
+      for (const ring of [isl.outer, ...isl.holes]) {
+        ring.forEach((p, idx) => {
+          const s = this.worldToScreen(p);
+          if (idx === 0) ctx.moveTo(s.x, s.y);
+          else ctx.lineTo(s.x, s.y);
+        });
+        ctx.closePath();
+      }
       ctx.fillStyle = '#24452b';
-      ctx.fillRect(iMin.x, iMin.y, iMax.x - iMin.x, iMax.y - iMin.y);
+      ctx.fill('evenodd');
       ctx.strokeStyle = '#ca9a2e';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(iMin.x, iMin.y, iMax.x - iMin.x, iMax.y - iMin.y);
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     }
 
     // Bãi xe chờ góc Tây Nam

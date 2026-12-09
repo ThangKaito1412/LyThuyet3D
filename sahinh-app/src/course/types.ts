@@ -270,7 +270,7 @@ export interface ConcretePadSpec {
 
 export interface StopGuideSpec {
   id: string;
-  stationId: 'nguoi_di_bo' | 'doc' | 'duong_sat';
+  stationId: 'nguoi_di_bo' | 'doc' | 'duong_sat' | 'nga_tu';
   /** Tâm vạch vàng canh dừng nằm ngay trước vạch dừng trắng */
   center: Vec2;
   /** Vị trí vạch vàng canh vai phụ (cách vạch dừng ~1.65 m) */
@@ -310,6 +310,8 @@ export interface CourseLayout {
   hazardZones: HazardZoneSpec[];
   /** Các đảo cỏ nổi có bó vỉa vàng nằm trong các ô trống giữa mạng đường nhựa */
   grassIslands: GrassIslandSpec[];
+  /** Đa giác các đảo cỏ kín sinh tự động từ lỗ giữa mạng đường (viền = tim bó vỉa) */
+  grassPolygons: { outer: Vec2[]; holes: Vec2[][] }[];
   /** Các sân nền bê tông sáng cho khu vực Bài 4, Bài 7, Bài 10 */
   concretePads: ConcretePadSpec[];
   /** Các tuyến phụ phân hạng B/C/D/E (Bài 4, Bài 6, Bài 7, chuồng đôi Bài 10) giống sân thi thật */

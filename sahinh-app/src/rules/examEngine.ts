@@ -20,6 +20,7 @@ import {
   projectWheelOnTrack,
   wheelToRibbonClearance,
 } from './sensors';
+import { buildWrongGateZones, findWrongGate, type WrongGateZone } from './wrongGate';
 
 export type ExamMode = 'exam' | 'practice';
 export type ExamPhase = 'ready' | 'running' | 'passed' | 'failed' | 'practice_done';
@@ -266,6 +267,15 @@ export class ExamEngine {
   // Cảm biến chạm vạch có độ trễ nhả 2 cm & giữ 5 giây
   private readonly touchTracker = new LineTouchTracker(0.02, 5.0);
 
+  // Leo vỉa: chỉ báo 1 lần mỗi lượt chạm (đã nhả >= 1,2 s mới báo lại) — tránh hàng trăm thông báo lặp
+  private curbMountActive = false;
+  private curbClearSec = 0;
+
+  // Vào nhầm cửa của hạng xe khác (Bài 4/6/7/10) -> sai_hinh; chỉ báo 1 lần mỗi lượt vào
+  private readonly wrongGateZones: WrongGateZone[];
+  private wrongGateActive = false;
+  private wrongGateClearSec = 0;
+
   // Theo dõi toàn cục
   private prevRearPos: Vec2 | null = null;
   private prevFrontPos: Vec2 | null = null;
@@ -367,6 +377,7 @@ export class ExamEngine {
     this.speedLimitKmh = hangInfo.toc_do_kmh;
     this.maxTotalTimeSec = hangInfo.phut * 60;
     this.stationOrder = layout.stations.map((s) => s.id);
+    this.wrongGateZones = buildWrongGateZones(layout);
 
     this.reset(options.forcedHazardZoneId);
   }
@@ -490,6 +501,10 @@ export class ExamEngine {
     this.completedIntersectionPasses.clear();
 
     this.touchTracker.reset();
+    this.curbMountActive = false;
+    this.curbClearSec = 0;
+    this.wrongGateActive = false;
+    this.wrongGateClearSec = 0;
     this.prevRearPos = null;
     this.prevFrontPos = null;
     this.prevYaw = null;
@@ -883,18 +898,47 @@ export class ExamEngine {
       }
     }
 
+    // 1d'. Vào nhầm cửa của hạng xe khác (Bài 4 / 6 / 7 / 10) -> đi không đúng hình của hạng xe
+    const wrongGate = findWrongGate(this.wrongGateZones, state.wheels);
+    if (wrongGate) {
+      this.wrongGateClearSec = 0;
+      if (!this.wrongGateActive) {
+        this.wrongGateActive = true;
+        this.recordFault(
+          this.faultSectionForStation(wrongGate.stationId),
+          'sai_hinh',
+          wrongGate.stationId,
+          state,
+          out,
+          'Vào nhầm cửa của hạng xe khác',
+        );
+        if (this.phase !== 'running') return;
+      }
+    } else if (this.wrongGateActive) {
+      this.wrongGateClearSec += dt;
+      if (this.wrongGateClearSec >= 2.0) this.wrongGateActive = false;
+    }
+
     // 1e. Bánh xe leo lên bó vỉa (truất quyền)
     const curbHit = findCurbMountContact(state.wheels, this.layout.curbLines);
     if (curbHit) {
-      this.recordFault(
-        'chung',
-        'len_via',
-        this.currentStationId ?? 'chung',
-        state,
-        out,
-        `Bánh ${curbHit.wheelId} leo vỉa`,
-      );
+      this.curbClearSec = 0;
+      if (!this.curbMountActive) {
+        this.curbMountActive = true;
+        this.recordFault(
+          'chung',
+          'len_via',
+          this.currentStationId ?? 'chung',
+          state,
+          out,
+          `Bánh ${curbHit.wheelId} leo vỉa`,
+        );
+      }
       return;
+    }
+    if (this.curbMountActive) {
+      this.curbClearSec += dt;
+      if (this.curbClearSec >= 1.2) this.curbMountActive = false;
     }
 
     // 1f. Chạy lao ra ngoài biên sân (tai nạn / mất an toàn)
@@ -938,7 +982,7 @@ export class ExamEngine {
           return;
         }
         // Đi ngược chiều vào cổng ra của 1 lượt ngã tư -> lỗi đè vạch / sai làn ngã tư
-        const wrongWay = checkGateCrossing(prevFront, currFront, pass.exitGate, 1.0);
+        const wrongWay = checkGateCrossing(prevFront, currFront, pass.exitGate, 0.25);
         if (wrongWay === -1 && !this.passWrongLaneCharged) {
           this.passWrongLaneCharged = true;
           this.recordFault('nga_tu', 'nt_de_vach_ke', 'nga_tu', state, out, 'Đi ngược chiều vào nhánh ngã tư');

@@ -106,44 +106,63 @@ function createWheelAssembly(
 
   const sideSign = isLeftSide ? 1 : -1;
 
-  // Lốp cao su nhám
-  const tireGeo = new THREE.CylinderGeometry(radius, radius, width, 28);
+  // Lốp: vành cao su rỗng (lathe) có hông bo tròn, để lộ mâm bên trong (không còn đĩa đặc che mâm)
+  const rimRadius = radius * 0.64;
+  const hw = width * 0.5;
+  const tirePts: THREE.Vector2[] = [
+    new THREE.Vector2(rimRadius, -hw * 0.86),
+    new THREE.Vector2(rimRadius + (radius - rimRadius) * 0.30, -hw),
+    new THREE.Vector2(radius * 0.965, -hw * 0.95),
+    new THREE.Vector2(radius, -hw * 0.55),
+    new THREE.Vector2(radius, hw * 0.55),
+    new THREE.Vector2(radius * 0.965, hw * 0.95),
+    new THREE.Vector2(rimRadius + (radius - rimRadius) * 0.30, hw),
+    new THREE.Vector2(rimRadius, hw * 0.86),
+    new THREE.Vector2(rimRadius * 0.985, 0),
+  ];
+  const tireGeo = new THREE.LatheGeometry(tirePts, 32);
   tireGeo.rotateZ(Math.PI / 2);
   const tire = new THREE.Mesh(tireGeo, tireMat);
   tire.castShadow = true;
   tire.receiveShadow = true;
   spin.add(tire);
 
-  // Vòng lòng mâm tối màu
-  const rimRadius = radius * 0.66;
-  const barrelGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, width * 0.92, 22);
+  // Lòng mâm (thùng) tối màu nằm trong lốp
+  const barrelGeo = new THREE.CylinderGeometry(rimRadius * 0.99, rimRadius * 0.99, width * 0.80, 24, 1, true);
   barrelGeo.rotateZ(Math.PI / 2);
   spin.add(new THREE.Mesh(barrelGeo, hubMat));
 
-  // Viền vành phay bóng
-  const lipGeo = new THREE.TorusGeometry(rimRadius * 0.95, 0.015, 8, 26);
-  lipGeo.rotateY(Math.PI / 2);
-  const lip = new THREE.Mesh(lipGeo, rimMat);
-  lip.position.x = sideSign * (width * 0.48);
-  spin.add(lip);
+  // Mặt mâm: đĩa bạc phay bóng đặt thụt vào một chút so với hông lốp
+  const faceX = sideSign * (width * 0.40);
+  const faceGeo = new THREE.CylinderGeometry(rimRadius * 0.97, rimRadius * 0.97, 0.014, 26);
+  faceGeo.rotateZ(Math.PI / 2);
+  const face = new THREE.Mesh(faceGeo, rimMat);
+  face.position.x = faceX;
+  spin.add(face);
 
-  // 5 cặp nan chữ V (10 nan thể thao)
-  const spokeGeo = new THREE.BoxGeometry(0.014, rimRadius * 1.66, 0.026);
-  const spokeOffsetX = sideSign * (width * 0.49);
+  // 5 khe thoát gió tối màu giữa các nan (đủ tương phản để thấy mâm quay)
+  const slotGeo = new THREE.BoxGeometry(0.010, rimRadius * 0.52, rimRadius * 0.34);
   for (let i = 0; i < 5; i++) {
-    const baseA = (i * Math.PI * 2) / 5;
-    for (const spread of [-0.14, 0.14]) {
-      const spoke = new THREE.Mesh(spokeGeo, rimMat);
-      spoke.position.x = spokeOffsetX;
-      spoke.rotation.x = baseA + spread;
-      spin.add(spoke);
-    }
+    const ang = (i * Math.PI * 2) / 5 + Math.PI / 5;
+    const slot = new THREE.Mesh(slotGeo, hubMat);
+    slot.position.set(sideSign * (width * 0.40 + 0.009), Math.sin(ang) * rimRadius * 0.58, Math.cos(ang) * rimRadius * 0.58);
+    slot.rotation.x = Math.PI / 2 - ang;
+    spin.add(slot);
   }
 
+  // Viền vành phay bóng
+  const lipGeo = new THREE.TorusGeometry(rimRadius * 0.97, 0.012, 8, 28);
+  lipGeo.rotateY(Math.PI / 2);
+  const lip = new THREE.Mesh(lipGeo, rimMat);
+  lip.position.x = faceX;
+  spin.add(lip);
+
   // Nắp chụp trục bánh
-  const capGeo = new THREE.CylinderGeometry(radius * 0.15, radius * 0.15, width + 0.018, 14);
+  const capGeo = new THREE.CylinderGeometry(radius * 0.13, radius * 0.13, 0.03, 16);
   capGeo.rotateZ(Math.PI / 2);
-  spin.add(new THREE.Mesh(capGeo, hubMat));
+  const cap = new THREE.Mesh(capGeo, hubMat);
+  cap.position.x = sideSign * (width * 0.40 + 0.014);
+  spin.add(cap);
 
   // Đĩa phanh & kẹp phanh đứng yên theo trục pivot (không quay theo lốp)
   const discGeo = new THREE.CylinderGeometry(radius * 0.48, radius * 0.48, 0.022, 18);
@@ -207,14 +226,16 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
     envMapIntensity: 1.18,
   });
   const extGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0b1929,
-    metalness: 0.24,
-    roughness: 0.04,
+    color: 0x0a1626,
+    metalness: 0.0,
+    roughness: 0.05,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
     transparent: true,
-    opacity: 0.72,
-    envMapIntensity: 1.85,
+    opacity: 0.55,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    envMapIntensity: 1.1,
   });
   const cockpitGlassMat = new THREE.MeshPhysicalMaterial({
     color: 0xe6f4ff,
@@ -288,6 +309,7 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
       crown: number;
     }>,
     profileSegs = 14,
+    skipQuad?: (si: number, cx: number, cy: number, cz: number) => boolean,
   ): THREE.BufferGeometry => {
     const ringPts = profileSegs * 2 + 1;
     const positions: number[] = [];
@@ -345,6 +367,12 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
         const i1 = a0 + j + 1;
         const i2 = b0 + j;
         const i3 = b0 + j + 1;
+        if (skipQuad) {
+          const cx = (positions[i0 * 3] + positions[i1 * 3] + positions[i2 * 3] + positions[i3 * 3]) * 0.25;
+          const cy = (positions[i0 * 3 + 1] + positions[i1 * 3 + 1] + positions[i2 * 3 + 1] + positions[i3 * 3 + 1]) * 0.25;
+          const cz = (positions[i0 * 3 + 2] + positions[i1 * 3 + 2] + positions[i2 * 3 + 2] + positions[i3 * 3 + 2]) * 0.25;
+          if (skipQuad(si, cx, cy, cz)) continue;
+        }
         indices.push(i0, i1, i2);
         indices.push(i1, i3, i2);
       }
@@ -503,35 +531,89 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
     { z: L - 0.56,     yBot: beltY - 0.03, yMid: beltY + 0.17, yTop: beltY + 0.30, wBot: halfW * 0.89, wMid: halfW * 0.81, wTop: halfW * 0.72,   crown: 0.020 },
     { z: L - 0.26,     yBot: beltY - 0.03, yMid: beltY + 0.02, yTop: beltY + 0.04, wBot: halfW * 0.87, wMid: halfW * 0.84, wTop: halfW * 0.78,   crown: 0.014 },
   ];
-  const cabinGeo = buildLoftedShell(cabinStations, 10);
+  // Khoét ô cửa kính thật: hông (cửa sau/trước), kính lái (trước) và kính hậu để nhìn xuyên vào nội thất
+  const sideGlassTop = roofY - 0.085;
+  const cabinOpening = (si: number, cx: number, cy: number): boolean => {
+    const ax = Math.abs(cx);
+    // Cửa kính hông: từ gờ cửa (beltY + 0.06) lên đến mép mui, giữa trụ C (z≈-0.02) và trụ A (z≈L-0.90)
+    if (si >= 1 && si <= 3 && ax > roofHalfW * 0.80 && cy > beltY + 0.07 && cy < sideGlassTop) return true;
+    // Kính chắn gió: phần dốc phía trước mui
+    if ((si === 4 || si === 5) && ax < roofHalfW * 0.93 && cy < roofY - 0.015 && cy > beltY + 0.10) return true;
+    // Kính hậu
+    if (si === 0 && ax < roofHalfW * 0.90 && cy > beltY + 0.10) return true;
+    return false;
+  };
+  const cabinGeo = buildLoftedShell(cabinStations, 10, (si, cx, cy) => cabinOpening(si, cx, cy));
   const cabinMesh = new THREE.Mesh(cabinGeo, paintMat);
   cabinMesh.castShadow = true;
   cabinMesh.receiveShadow = true;
   exteriorCabinGroup.add(cabinMesh);
 
   // Kính lái cong nghiêng, kính hậu nghiêng, cửa kính hông vát theo tumblehome & trụ B đen bóng
-  const glassW = cabinHalfW * 1.88;
-  const windshield = new THREE.Mesh(new THREE.PlaneGeometry(glassW, 0.78), extGlassMat);
-  windshield.position.set(0, 1.155, L - 0.565);
-  windshield.rotation.x = -0.84;
+  // Mọi tấm kính được TÍNH từ chính các mặt cắt của vỏ cabin (cabinStations) để khít đúng ô khoét, không lệch
+  const topPt = (s: (typeof cabinStations)[number]): { z: number; y: number } => ({ z: s.z, y: s.yTop + s.crown });
+  // Kính lái: nối mép trên (trụ A, mặt cắt 4) tới chân kính (mặt cắt 6), dốc xuống phía trước
+  const wsA = topPt(cabinStations[4]);
+  const wsB = topPt(cabinStations[6]);
+  const wsLen = Math.hypot(wsA.y - wsB.y, wsB.z - wsA.z);
+  const wsSlope = Math.atan2(wsA.y - wsB.y, wsB.z - wsA.z); // góc dốc so với mặt ngang
+  const wsW = roofHalfW * 0.93 * 2 + 0.03;
+  const windshield = new THREE.Mesh(new THREE.PlaneGeometry(wsW, wsLen + 0.02), extGlassMat);
+  windshield.position.set(0, (wsA.y + wsB.y) * 0.5 + 0.004, (wsA.z + wsB.z) * 0.5);
+  windshield.rotation.x = -(Math.PI / 2 - wsSlope); // pháp tuyến hướng lên & ra trước
   bodyGroup.add(windshield);
 
-  const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(glassW * 0.94, 0.74), extGlassMat);
-  rearGlass.position.set(0, 1.145, -0.095);
+  // Kính hậu: từ mép cốp (mặt cắt 0) lên tới mép mui (mặt cắt 1), dốc lên phía trước; pháp tuyến hướng lên & ra sau
+  const rgA = topPt(cabinStations[0]);
+  const rgB = topPt(cabinStations[1]);
+  const rgLen = Math.hypot(rgB.y - rgA.y, rgB.z - rgA.z);
+  const rgSlope = Math.atan2(rgB.y - rgA.y, rgB.z - rgA.z);
+  const rgW = roofHalfW * 0.9 * 2 + 0.03;
+  const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(rgW, rgLen + 0.02), extGlassMat);
+  rearGlass.position.set(0, (rgA.y + rgB.y) * 0.5 + 0.004, (rgA.z + rgB.z) * 0.5);
   rearGlass.rotation.y = Math.PI;
-  rearGlass.rotation.x = -0.86;
+  rearGlass.rotation.x = Math.PI / 2 - rgSlope;
   exteriorCabinGroup.add(rearGlass);
 
-  // Kính hông trái/phải nghiêng nhẹ vào trong đúng dáng cửa sổ sedan + viền cửa đen bóng + trụ B/C
+  // Kính hông: bám đúng đường bao hông của vỏ (tumblehome) giữa trụ C (mặt cắt 1) và trụ A (mặt cắt 4)
+  const sideSt = cabinStations[3];
+  const sideProfile: Array<[number, number]> = [
+    [sideSt.yBot + 0.04, sideSt.wBot],
+    [sideSt.yBot + (sideSt.yMid - sideSt.yBot) * 0.45, sideSt.wMid * 0.985],
+    [sideSt.yMid, sideSt.wMid],
+    [sideSt.yMid + (sideSt.yTop - sideSt.yMid) * 0.55, sideSt.wMid * 0.992],
+    [sideSt.yTop - 0.035, sideSt.wTop],
+  ];
+  const outlineX = (y: number): number => {
+    if (y <= sideProfile[0][0]) return sideProfile[0][1];
+    for (let i = 0; i < sideProfile.length - 1; i++) {
+      const [y0, x0] = sideProfile[i];
+      const [y1, x1] = sideProfile[i + 1];
+      if (y <= y1) return x0 + ((x1 - x0) * (y - y0)) / (y1 - y0);
+    }
+    return sideProfile[sideProfile.length - 1][1];
+  };
+  const swBot = beltY + 0.07;
+  const swTop = sideGlassTop;
+  const swInset = 0.012; // kính nằm sát trong vỏ, không nhô ra ngoài
+  const swXb = outlineX(swBot) - swInset;
+  const swXt = outlineX(swTop) - swInset;
+  const swTilt = Math.atan2(swXb - swXt, swTop - swBot);
+  const swH = Math.hypot(swXb - swXt, swTop - swBot);
+  const swZ0 = cabinStations[1].z + 0.01;
+  const swZ1 = cabinStations[4].z - 0.01;
+  const swZc = (swZ0 + swZ1) * 0.5;
+
+  // Kính hông trái/phải nghiêng đúng dáng cửa sổ sedan + trụ B đen bóng + viền crôm nóc
   for (const side of [1, -1]) {
-    const winPanel = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.36, 1.66), extGlassMat);
-    winPanel.position.set(side * (halfW * 0.785), 1.145, 0.94);
-    winPanel.rotation.z = side * 0.26;
+    const winPanel = new THREE.Mesh(new THREE.BoxGeometry(0.024, swH, swZ1 - swZ0), extGlassMat);
+    winPanel.position.set(side * (swXb + swXt) * 0.5, (swBot + swTop) * 0.5, swZc);
+    winPanel.rotation.z = side * swTilt;
     exteriorCabinGroup.add(winPanel);
 
-    const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.38, 0.095), glossBlackMat);
-    bPillar.position.set(side * (halfW * 0.79), 1.145, 0.94);
-    bPillar.rotation.z = side * 0.26;
+    const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.034, swH + 0.02, 0.095), glossBlackMat);
+    bPillar.position.set(side * ((swXb + swXt) * 0.5 + 0.004), (swBot + swTop) * 0.5, swZc + 0.1);
+    bPillar.rotation.z = side * swTilt;
     exteriorCabinGroup.add(bPillar);
 
     // Viền crôm vòng cung nóc cửa kính
@@ -881,8 +963,9 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
   roofBox.add(lampRed);
 
   // === 8. Bốn bánh xe mâm 10 nan chuẩn vết bánh ===
-  const halfFT = d.frontTrack * 0.5;
-  const halfRT = d.rearTrack * 0.5;
+  // Đẩy bánh ra ngoài 0,05 m (chỉ hình ảnh) để mâm lộ ra khỏi vòm bánh, không bị thân xe che mất
+  const halfFT = d.frontTrack * 0.5 + 0.05;
+  const halfRT = d.rearTrack * 0.5 + 0.05;
   const wheelFL = createWheelAssembly('wheel_FL', rW, d.rearTireWidth, tireMat, rimMat, hubMat, discMat, caliperMat, true);
   wheelFL.pivot.position.set(halfFT, rW, L);
   root.add(wheelFL.pivot);
@@ -920,7 +1003,8 @@ export function buildSedanMesh(spec: VehicleSpec): VehicleRig {
 
   const setCockpitMode = (active: boolean): void => {
     isCockpitMode = active;
-    cockpit.group.visible = active;
+    // Nội thất luôn hiện để nhìn xuyên qua kính khi xem xe từ ngoài (góc 2-5)
+    cockpit.group.visible = true;
     exteriorCabinGroup.visible = !active;
     windshield.material = active ? cockpitGlassMat : extGlassMat;
   };

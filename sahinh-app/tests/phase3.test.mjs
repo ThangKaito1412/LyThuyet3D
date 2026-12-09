@@ -23,6 +23,24 @@ const RED_TL = {
   EW: { color: 'red', remainingSec: 12 },
 };
 
+// Tìm 1 điểm nằm giữa đoạn đường thẳng dài, cách xa mọi bài & ngã tư, kèm hướng xe dọc theo đường
+function openRoadPose(layout) {
+  const loop = layout.referenceLoop;
+  const farFromStations = (p) =>
+    layout.stations.every(
+      (s) => p.x < s.bounds.minX - 8 || p.x > s.bounds.maxX + 8 || p.z < s.bounds.minZ - 8 || p.z > s.bounds.maxZ + 8,
+    );
+  for (let i = 0; i + 1 < loop.length; i++) {
+    const a = loop[i];
+    const b = loop[i + 1];
+    if (Math.hypot(b.x - a.x, b.z - a.z) < 14) continue;
+    const mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+    if (!farFromStations(mid) || Math.hypot(mid.x, mid.z) < 25) continue;
+    return { x: mid.x, z: mid.z, yaw: Math.atan2(b.x - a.x, b.z - a.z) };
+  }
+  throw new Error('Không tìm được đoạn đường thẳng ngoài bài');
+}
+
 function makeState(spec, overrides = {}) {
   const x = overrides.x ?? 0;
   const z = overrides.z ?? 0;
@@ -322,7 +340,8 @@ async function runTests() {
     });
 
     testFault('dung_sai_cho', 'ngoai_bai.dung_sai_cho: dung 2s ngoai bai dat vs dung >=4s ngoai bai -5d', () => {
-      const hzPos = layout.hazardZones[0].position;
+      // Điểm trên tim đường chạy mẫu, cách xa mọi bài & ngã tư; xe đỗ dọc theo đường (sân nay có bó vỉa bao mọi mép đường)
+      const hzPos = openRoadPose(layout);
       const eng = new ExamEngine(layout, spec, { disableRandomHazard: true });
       eng.startPracticeAtStation('nguoi_di_bo', makeState(spec, hzPos));
       // Bước đầu thoát ra khỏi nguoi_di_bo sang ngoài bài
@@ -341,7 +360,8 @@ async function runTests() {
       'ngoai_bai.tinh_huong_nguy_hiem: dat chuan (<=3s phanh, <=5s den, tat truoc khi di) + 4 loi rieng (khong cong don)',
       () => {
         const doiSoSt = layout.stations.find((s) => s.id === 'doi_so');
-        const hzPos = { x: 0, z: doiSoSt.entryPose.z };
+        // Xe nằm dọc đường Bài 9 (hướng Đông) để không đè lên bó vỉa bên đường
+        const hzPos = { x: 0, z: doiSoSt.entryPose.z, yaw: Math.PI / 2 };
 
         // (A) Đạt chuẩn: phanh dừng ở 2.5s, bật đèn ở 4.0s, hết 10.5s tắt đèn rồi mới đi -> 0 lỗi
         {
@@ -390,6 +410,7 @@ async function runTests() {
             makeState(spec, {
               x: hzPos.x + (t > 10.6 ? (t - 10.6) * 2.0 : 0),
               z: hzPos.z,
+              yaw: hzPos.yaw,
               speed: t < 1.5 ? 4.0 : t < 10.6 ? 0 : 2.0,
               hazard: t >= 2.0, // không tắt đèn!
             }),
@@ -729,13 +750,26 @@ async function runTests() {
         engSeq.startExam(makeState(spec, stById.get('xuat_phat').spawnPose));
         // Nhảy ra ngoài bài rồi bước thẳng vào Bài 6 (quanh_co)
         const st6 = stById.get('quanh_co');
-        const hzPos = layout.hazardZones[0].position;
+        const hzPos = openRoadPose(layout);
         engSeq.step(0.05, makeState(spec, { ...stById.get('xuat_phat').exitPose }), GREEN_TL);
         engSeq.step(0.05, makeState(spec, hzPos), GREEN_TL);
         const fSeq = engSeq.step(0.05, makeState(spec, st6.entryPose), GREEN_TL).newFaults;
         assert.ok(fSeq.some((f) => f.id === 'sai_hinh' && f.disqualify === true));
 
-        return '+1mm OK / -1mm -5d / hyst 2cm / 5s -5d / vet & sai_hinh DQ';
+        // sai_hinh (vào nhầm cửa): lái xe vào "ngón" vệt bánh của hạng khác (cửa C) ở Bài 4 -> DQ
+        const gateC = layout.auxiliaryRoads.find((r) => r.id === 'aux_b4_C_1');
+        assert.ok(gateC, 'Thiếu cửa phụ aux_b4_C_1');
+        const gcMid = {
+          x: (gateC.points[0].x + gateC.points[1].x) / 2,
+          z: (gateC.points[0].z + gateC.points[1].z) / 2,
+        };
+        const gcYaw = Math.atan2(gateC.points[1].x - gateC.points[0].x, gateC.points[1].z - gateC.points[0].z);
+        const engGate = new ExamEngine(layout, spec, { disableRandomHazard: true });
+        engGate.startExam(makeState(spec, stById.get('xuat_phat').spawnPose));
+        const fGate = engGate.step(0.05, makeState(spec, { ...gcMid, yaw: gcYaw, speed: 2 }), GREEN_TL).newFaults;
+        assert.ok(fGate.some((f) => f.id === 'sai_hinh' && f.disqualify === true));
+
+        return '+1mm OK / -1mm -5d / hyst 2cm / 5s -5d / vet & sai_hinh DQ / vao nham cua DQ';
       },
     );
 
@@ -981,7 +1015,7 @@ async function runTests() {
           engKt.setMode('exam');
           // Bước vào vùng kết thúc rồi nhảy ra ngoài mà không cắt exitGate
           engKt.step(0.05, makeState(spec, st.entryPose), GREEN_TL);
-          const hzPos = layout.hazardZones[0].position;
+          const hzPos = openRoadPose(layout);
           const out = engKt.step(0.05, makeState(spec, hzPos), GREEN_TL);
           assert.ok(out.newFaults.some((f) => f.id === 'khong_qua_vach_kt' && f.disqualify === true));
           assert.equal(engKt.getPhase(), 'failed');

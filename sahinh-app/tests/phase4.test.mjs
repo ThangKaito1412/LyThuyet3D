@@ -103,20 +103,28 @@ test('1. Hàng rào bao quanh chặn cứng xe cả 4 hướng Đông/Tây/Nam/B
 test('2. Bố cục sân thực tế (đảo cỏ, nền bê tông, bãi chờ, hàng rào) sạch không chồng lấn trên 6 hạng', () => {
   for (const cls of ['B', 'C1', 'C', 'D1', 'D2', 'D']) {
     const lo = buildCourse(cls);
-    assert.ok(lo.grassIslands.length >= 6, `Hạng ${cls}: chỉ có ${lo.grassIslands.length} đảo cỏ (< 6)`);
+    assert.ok(lo.grassPolygons.length >= 3, `Hạng ${cls}: chỉ có ${lo.grassPolygons.length} đảo cỏ (< 3)`);
     assert.equal(lo.concretePads.length, 3, `Hạng ${cls}: thiếu 3 nền bê tông Bài 4/7/10`);
     assert.ok(lo.fenceBounds.maxX > lo.fenceBounds.minX + 100);
     assert.ok(lo.waitingLot.maxX > lo.waitingLot.minX + 10);
 
-    for (const isl of lo.grassIslands) {
-      for (const st of lo.stations) {
-        const overlap =
-          isl.bounds.minX < st.bounds.maxX &&
-          isl.bounds.maxX > st.bounds.minX &&
-          isl.bounds.minZ < st.bounds.maxZ &&
-          isl.bounds.maxZ > st.bounds.minZ;
-        assert.equal(overlap, false, `Hạng ${cls}: đảo cỏ ${isl.id} đè vào vùng bài ${st.id}`);
+    // Đảo cỏ sinh từ khoảng trống giữa các đường: tim đường, vạch dừng không được nằm trong cỏ
+    const inRing = (px, pz, ring) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i];
+        const b = ring[j];
+        if (a.z > pz !== b.z > pz && px < ((b.x - a.x) * (pz - a.z)) / (b.z - a.z) + a.x) inside = !inside;
       }
+      return inside;
+    };
+    const inGrass = (p) =>
+      lo.grassPolygons.some((isl) => inRing(p.x, p.z, isl.outer) && !isl.holes.some((h) => inRing(p.x, p.z, h)));
+    for (const p of lo.referenceLoop) {
+      assert.equal(inGrass(p), false, `Hạng ${cls}: tim đường chạy mẫu (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) nằm trong đảo cỏ`);
+    }
+    for (const st of lo.stations) {
+      assert.equal(inGrass(st.spawnPose), false, `Hạng ${cls}: điểm xuất phát bài ${st.id} nằm trong đảo cỏ`);
     }
   }
 });

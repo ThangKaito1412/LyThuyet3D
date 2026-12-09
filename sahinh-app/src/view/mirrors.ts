@@ -69,10 +69,10 @@ export class RealTimeMirrorSystem {
     this.isSoftwareGl = isSoftwareGl;
 
     this.cams = {
-      left: new THREE.PerspectiveCamera(46, 2.0, 0.25, 220),
-      center: new THREE.PerspectiveCamera(50, 2.5, 0.35, 240),
-      right: new THREE.PerspectiveCamera(48, 2.0, 0.25, 220),
-      rearWheel: new THREE.PerspectiveCamera(56, 1.75, 0.18, 90),
+      left: new THREE.PerspectiveCamera(46, 2.0, 0.25, 640),
+      center: new THREE.PerspectiveCamera(50, 2.5, 0.35, 640),
+      right: new THREE.PerspectiveCamera(48, 2.0, 0.25, 640),
+      rearWheel: new THREE.PerspectiveCamera(56, 1.75, 0.18, 640),
     };
 
     const { width, height } = getMirrorResolution(initialQuality, isSoftwareGl);

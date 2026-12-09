@@ -1255,7 +1255,7 @@ function startCustom(o) { const list = buildCustom(newSeed(), o); startExam({ id
 /* ================= xử lý sự kiện ================= */
 const A = {
   tab: d => guard(() => nav(d.v, d.t ? { t: d.t } : {})),
-  sahinh: () => guard(() => { window.location.href = `/sahinh/?v=${Date.now()}`; }),
+  sahinh: () => guard(() => { window.location.href = `sahinh/?v=${Date.now()}`; }),
   rail: () => { DB.set.rail = DB.set.rail ? 0 : 1; save(); chrome(); setTimeout(resize, 60); },
   theme: () => { DB.set.theme = ({ auto: 'dark', dark: 'light', light: 'dark' })[DB.set.theme]; save(); applyTheme(); chrome(); },
   cont: () => { const l = LISTS.all.f(); startStudy(l, Math.max(0, l.indexOf(DB.last)), 'Tất cả câu hỏi'); },

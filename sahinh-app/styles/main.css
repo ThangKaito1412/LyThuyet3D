@@ -2111,11 +2111,12 @@ body,
   position: absolute;
   display: flex;
   flex-direction: column;
-  background: rgba(9, 13, 21, 0.95);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  /* Nền TRONG SUỐT: hình gương được vẽ bằng WebGL ở dưới lớp DOM này, nên không được phủ nền đặc lên */
+  background: transparent;
+  border: none;
+  padding: 0;
   border-radius: 11px;
-  padding: 4px;
-  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45);
   pointer-events: auto;
   z-index: 22;
 }

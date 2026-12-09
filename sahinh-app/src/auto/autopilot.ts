@@ -109,6 +109,7 @@ export class AutopilotController {
   private ntCrossed = false;
 
   // Chế độ chạy toàn sân 11 bài
+  private denseLoop: Vec2[] | null = null;
   private fullCourseIdx = 0;
   private fullCourseSegments: {
     kind: 'station' | 'connector';
@@ -249,7 +250,12 @@ export class AutopilotController {
   }
 
   private extractLoopSlice(fromPt: Vec2, toPt: Vec2): Vec2[] {
-    const loop = this.layout.referenceLoop;
+    // Đường tim tham chiếu có đoạn thẳng rất dài chỉ 2 đỉnh -> phải chia nhỏ 0,5 m trước khi tìm điểm gần nhất,
+    // nếu không có thể chọn nhầm đỉnh của vòng khác và xe quẹo ngang ra ngoài đường nối.
+    if (!this.denseLoop) {
+      this.denseLoop = resamplePolyline(this.layout.referenceLoop, 0.5).points;
+    }
+    const loop = this.denseLoop;
     if (loop.length < 2) return [fromPt, toPt];
     let i0 = 0;
     let d0 = Infinity;
@@ -269,7 +275,10 @@ export class AutopilotController {
         i1 = i;
       }
     }
-    const slice = loop.slice(i0, Math.max(i0 + 1, i1 + 1));
+    let slice = loop.slice(i0, Math.max(i0 + 1, i1 + 1));
+    // Bỏ các điểm sát hai đầu để không bị quay lùi (điểm gần nhất có thể nằm quá đích vài chục cm)
+    while (slice.length > 0 && Math.hypot(slice[slice.length - 1].x - toPt.x, slice[slice.length - 1].z - toPt.z) < 0.9) slice.pop();
+    while (slice.length > 0 && Math.hypot(slice[0].x - fromPt.x, slice[0].z - fromPt.z) < 0.9) slice.shift();
     return [fromPt, ...slice, toPt];
   }
 
@@ -427,14 +436,21 @@ export class AutopilotController {
 
   private stepConnector(dt: number, physics: VehiclePhysics, path: ResampledPath): ControlInput {
     const s = physics.state;
-    const sample = sampleLookahead(path, s.x, s.z, 4.4, this.pathHintIdx);
+    // Khúc cua gắt phía trước (đổi hướng > 0,6 rad trong ~9 m) -> giảm tốc & nhìn gần để bám sát góc, tránh quét ra vỉa
+    const turnAhead = sampleLookahead(path, s.x, s.z, 9, this.pathHintIdx);
+    const sharpAhead = Math.abs(normalizeAngle(turnAhead.tangentYaw - s.yaw)) > 0.6 && turnAhead.remainingM > 1.5;
+    const sample = sampleLookahead(path, s.x, s.z, sharpAhead ? 3.2 : 4.4, this.pathHintIdx);
     this.pathHintIdx = sample.nearestIndex;
 
     const steerDeg = computePurePursuitSteerDeg(s, this.spec, sample.target, false);
     this.recommendedSteerDeg = steerDeg;
 
     // Bật xi-nhan ngoài bài nếu đường nối sắp cua gắt (> 24°)
-    const yawDiff = normalizeAngle(sample.tangentYaw - s.yaw);
+    // Nhìn xa hơn (11 m) để xi-nhan luôn bật TRƯỚC khi vào khúc cua gắt, không bị báo lỗi thiếu xi-nhan
+    const preview = sampleLookahead(path, s.x, s.z, 11, this.pathHintIdx);
+    const yawNear = normalizeAngle(sample.tangentYaw - s.yaw);
+    const yawFar = normalizeAngle(preview.tangentYaw - s.yaw);
+    const yawDiff = Math.abs(yawFar) > Math.abs(yawNear) ? yawFar : yawNear;
     if (yawDiff > 0.35 && s.blinker !== -1) {
       if (s.blinker !== 0) physics.setBlinker(s.blinker);
       physics.setBlinker(-1);
@@ -449,7 +465,7 @@ export class AutopilotController {
       this.advanceSegmentOrFinish(physics);
     }
 
-    const targetMs = Math.abs(steerDeg) > 200 ? 2.8 : 4.2;
+    const targetMs = sharpAhead ? 2.2 : Math.abs(steerDeg) > 200 ? 2.8 : 4.2;
     return this.driveForward(dt, physics, targetMs, steerDeg, 1);
   }
 
@@ -1042,7 +1058,7 @@ export class AutopilotController {
     if (this.gdPhase === 'exit_straight') {
       this.stepText = 'Bài 7: Tiến thẳng ra tới cửa chuồng rồi đánh hết lái thoát ra';
       const remainingToMouth = (loc.v - bayMouthV) * baySign;
-      if (remainingToMouth <= 0.14) {
+      if (remainingToMouth <= 0.7) {
         const steerReady =
           baySign > 0 ? s.steeringWheelDeg >= maxDeg - 15 : s.steeringWheelDeg <= -maxDeg + 15;
         if (Math.abs(s.speed) < 0.08 && steerReady) {

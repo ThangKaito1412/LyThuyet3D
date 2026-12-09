@@ -834,7 +834,7 @@ function bootstrap(): void {
   // 10. HUD ETS2 GĐ5 (Gương soi thật + GPS Route Advisor + 5 góc máy + 4 chế độ + thanh nhóm thông minh)
   hud = new Phase1Hud(appRoot, layout, {
     onExitToTheory: () => {
-      window.location.href = '/';
+      window.location.href = '../';
     },
     onOpenMap: handleToggleMap,
     onOpenSettings: () => settingsModal.setOpen(true),

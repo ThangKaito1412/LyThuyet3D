@@ -346,7 +346,9 @@ function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
     positions.push(...p0, ...p1, ...p2, ...p3);
     normals.push(...n, ...n, ...n, ...n);
     uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    indices.push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
+    // Thứ tự đỉnh ngược chiều kim đồng hồ khi nhìn từ NGOÀI vào (pháp tuyến hình học hướng ra ngoài) -> mặt ngoài của tường vỉa
+    // không bị cắt (backface culling). Trước đây đảo ngược nên nhìn từ ngoài vào thấy xuyên qua tường.
+    indices.push(vBase, vBase + 2, vBase + 1, vBase, vBase + 3, vBase + 2);
     vBase += 4;
   };
 
@@ -364,9 +366,9 @@ function buildMergedCurbsGeometry(curbs: CurbLine[]): THREE.BufferGeometry {
     }
     if (pts.length < 2) continue;
 
-    const hwBase = Math.max(curb.width, 0.44) * 0.5;
+    const hwBase = Math.max(curb.width, 0.6) * 0.5;
     const hwTop = hwBase * 0.78;
-    const hTop = Math.max(curb.height, 0.28);
+    const hTop = Math.max(curb.height, 0.22);
     const hVert = hTop * 0.74;
 
     const n = pts.length;
@@ -519,8 +521,8 @@ function buildRamp3D(
   // Lan can thép ống 2 tầng bảo vệ hai bên cầu dốc (InstancedMesh cho toàn bộ trụ -> chỉ 1 draw call!)
   const railMat = new THREE.MeshStandardMaterial({ color: 0xd9e1ea, metalness: 0.68, roughness: 0.32 });
   const postMat = new THREE.MeshStandardMaterial({ color: 0x3b4452, metalness: 0.55, roughness: 0.45 });
-  const postGeo = new THREE.BoxGeometry(0.075, 0.88, 0.075);
-  const railX = ramp.roadWidth * 0.5 + 0.25;
+  const postGeo = new THREE.BoxGeometry(0.075, 1.0, 0.075);
+  const railX = ramp.roadWidth * 0.5 + 0.5;
 
   const heightAtLocalZ = (z: number): number => {
     if (z <= 0 || z >= z3) return 0;
@@ -533,7 +535,7 @@ function buildRamp3D(
   for (const side of [-1, 1]) {
     const x = side * railX;
     for (let z = 1.5; z <= z3 - 1.5; z += 3.0) {
-      postPositions.push([x, heightAtLocalZ(z) + 0.44, z]);
+      postPositions.push([x, heightAtLocalZ(z) + 0.5, z]);
     }
     const railSegments: [number, number, number, number][] = [
       [z0 + 0.5, z1, heightAtLocalZ(z0 + 0.5), h],
@@ -543,20 +545,20 @@ function buildRamp3D(
     for (const [za, zb, ya, yb] of railSegments) {
       const len = Math.hypot(zb - za, yb - ya);
       const pitch = Math.atan2(yb - ya, zb - za);
-      for (const railH of [0.82, 0.46]) {
+      for (const railH of [0.92, 0.62]) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, len), railMat);
         bar.position.set(x, (ya + yb) * 0.5 + railH, (za + zb) * 0.5);
         bar.rotation.x = -pitch;
         g.add(bar);
       }
 
-      const curbGeo = new THREE.BoxGeometry(0.32, 0.24, len);
+      const curbGeo = new THREE.BoxGeometry(0.6, 0.22, len);
       const uvAttr = curbGeo.attributes.uv;
       for (let ui = 0; ui < uvAttr.count; ui++) {
         uvAttr.setX(ui, uvAttr.getX(ui) * Math.max(1, len * 0.5));
       }
       const curb = new THREE.Mesh(curbGeo, curbMat);
-      curb.position.set(side * (ramp.roadWidth * 0.5 + 0.19), (ya + yb) * 0.5 + 0.12, (za + zb) * 0.5);
+      curb.position.set(side * (ramp.roadWidth * 0.5 + 0.5), (ya + yb) * 0.5 + 0.11, (za + zb) * 0.5);
       curb.rotation.x = -pitch;
       g.add(curb);
     }
@@ -1128,71 +1130,24 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
   }
   disposables.push(concreteMat);
 
-  // 1d. Các đảo cỏ nổi có bậc bó vỉa bê tông cao 0,22 m + mép vát vàng rõ ràng
-  const islandBaseMat = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.86 });
-  const islandCurbMat = new THREE.MeshStandardMaterial({ color: 0xe6be32, roughness: 0.72 });
+  // 1d. Đảo cỏ: sinh tự động từ các lỗ kín giữa mạng đường (viền = tim bó vỉa nên cỏ nằm gọn trong tường vỉa)
   const islandGrassTex = createGrassTexture(maxAnisotropy);
   islandGrassTex.repeat.set(0.22, 0.22);
-  const islandGrassMat = new THREE.MeshStandardMaterial({ map: islandGrassTex, roughness: 0.94 });
-  const makeRoundedShape = (w: number, h: number, rRaw: number): THREE.Shape => {
-    const hw = w * 0.5;
-    const hh = h * 0.5;
-    const r = Math.min(rRaw, hw * 0.45, hh * 0.45);
-    const sh = new THREE.Shape();
-    sh.moveTo(-hw + r, -hh);
-    sh.lineTo(hw - r, -hh);
-    sh.quadraticCurveTo(hw, -hh, hw, -hh + r);
-    sh.lineTo(hw, hh - r);
-    sh.quadraticCurveTo(hw, hh, hw - r, hh);
-    sh.lineTo(-hw + r, hh);
-    sh.quadraticCurveTo(-hw, hh, -hw, hh - r);
-    sh.lineTo(-hw, -hh + r);
-    sh.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
-    return sh;
-  };
-  for (const isl of layout.grassIslands) {
-    const iw = isl.bounds.maxX - isl.bounds.minX;
-    const il = isl.bounds.maxZ - isl.bounds.minZ;
-    const ix = (isl.bounds.minX + isl.bounds.maxX) * 0.5;
-    const iz = (isl.bounds.minZ + isl.bounds.maxZ) * 0.5;
-
-    // Bậc đế bê tông chân vỉa (tạo bậc lề nổi rõ trên mặt nhựa)
-    const baseShape = makeRoundedShape(iw + 0.24, il + 0.24, isl.cornerRadius + 0.12);
-    const baseGeo = new THREE.ExtrudeGeometry(baseShape, { depth: 0.08, bevelEnabled: false, curveSegments: 6 });
-    baseGeo.rotateX(Math.PI / 2);
-    const baseMesh = new THREE.Mesh(baseGeo, islandBaseMat);
-    baseMesh.position.set(ix, 0.08, iz);
-    baseMesh.receiveShadow = true;
-    root.add(baseMesh);
-
-    // Khối bó vỉa vàng cao 0,22 m có vát cạnh trên
-    const curbShape = makeRoundedShape(iw, il, isl.cornerRadius);
-    const curbGeo = new THREE.ExtrudeGeometry(curbShape, {
-      depth: 0.18,
-      bevelEnabled: true,
-      bevelThickness: 0.035,
-      bevelSize: 0.045,
-      bevelSegments: 2,
-      curveSegments: 6,
-    });
-    curbGeo.rotateX(Math.PI / 2);
-    const curbMesh = new THREE.Mesh(curbGeo, islandCurbMat);
-    curbMesh.position.set(ix, 0.215, iz);
-    curbMesh.castShadow = true;
-    curbMesh.receiveShadow = true;
-    root.add(curbMesh);
-
-    const lawnShape = makeRoundedShape(Math.max(1, iw - 0.44), Math.max(1, il - 0.44), Math.max(0.4, isl.cornerRadius - 0.22));
-    const lawnGeo = new THREE.ShapeGeometry(lawnShape, 6);
+  const islandGrassMat = new THREE.MeshStandardMaterial({ map: islandGrassTex, roughness: 0.94, side: THREE.DoubleSide });
+  for (const isl of layout.grassPolygons) {
+    const shape = new THREE.Shape(isl.outer.map((p) => new THREE.Vector2(p.x, p.z)));
+    for (const h of isl.holes) {
+      shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p.x, p.z))));
+    }
+    const lawnGeo = new THREE.ShapeGeometry(shape, 1);
     lawnGeo.rotateX(Math.PI / 2);
     const lawnMesh = new THREE.Mesh(lawnGeo, islandGrassMat);
-    lawnMesh.position.set(ix, 0.254, iz);
+    lawnMesh.position.set(0, 0.14, 0);
     lawnMesh.receiveShadow = true;
     root.add(lawnMesh);
-
-    disposables.push(baseGeo, curbGeo, lawnGeo);
+    disposables.push(lawnGeo);
   }
-  disposables.push(islandBaseMat, islandCurbMat, islandGrassTex, islandGrassMat);
+  disposables.push(islandGrassTex, islandGrassMat);
 
   // 2. Mặt đường bê tông nhựa chính + toàn bộ các làn phụ phân hạng B/C/D/E (gộp 1 mesh!)
   const asphaltTex = createAsphaltTexture(maxAnisotropy);
@@ -1213,7 +1168,7 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
 
   // 3. Vạch giới hạn trắng 0,1 m + vạch vệt bánh xe (cả tuyến chính và các làn/chuồng phụ B/C/D/E)
   const whiteLimitLines = [...layout.limitLines, ...layout.auxiliaryMarkings].filter(
-    (l: LimitLine) => l.kind !== 'center_divider',
+    (l: LimitLine) => l.kind !== 'center_divider' && l.kind !== 'wheel_track',
   );
   const whiteMat = new THREE.MeshStandardMaterial({
     color: 0xf4f7fb,
@@ -1299,8 +1254,15 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
+  // Hai vạch vàng vệt bánh xe Bài 4 (cả tuyến chính & các cửa B/C/D/E) vẽ rộng hơn để dễ thấy
+  const wheelTrackYellow = [...layout.limitLines, ...layout.auxiliaryMarkings].filter(
+    (l: LimitLine) => l.kind === 'wheel_track',
+  );
   const yellowGeo = buildMergedRibbonGeometry(
-    yellowLines.map((l) => ({ points: l.points, width: l.width })),
+    [
+      ...yellowLines.map((l) => ({ points: l.points, width: l.width })),
+      ...wheelTrackYellow.map((l) => ({ points: l.points, width: 0.16 })),
+    ],
     0.016,
     1,
     1,
@@ -1404,9 +1366,7 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
   }
 
   // 6b. Dải ống hơi cảm biến cao su màu đen-vàng trên vệt bánh xe Bài 4 (Hàng đinh, cả tuyến chính & phụ)
-  const wheelTrackLines = [...layout.limitLines, ...layout.auxiliaryMarkings].filter(
-    (l: LimitLine) => l.kind === 'wheel_track',
-  );
+  const wheelTrackLines: LimitLine[] = [];
   if (wheelTrackLines.length > 0) {
     const sensorMat = new THREE.MeshStandardMaterial({
       color: 0x1b2028,
@@ -1804,16 +1764,52 @@ export function buildCourse3D(layout: CourseLayout, maxAnisotropy: number): Cour
 
   // Đặt thêm bụi hoa & cây cau nhỏ ở lõi an toàn của các đảo cỏ lớn (cách mép vỉa >= 3.2 m, không che tầm nhìn!)
   const bushCoords: [number, number][] = [];
-  for (const isl of layout.grassIslands) {
-    const iw = isl.bounds.maxX - isl.bounds.minX;
-    const il = isl.bounds.maxZ - isl.bounds.minZ;
-    if (iw >= 9 && il >= 9) {
-      const ix = (isl.bounds.minX + isl.bounds.maxX) * 0.5;
-      const iz = (isl.bounds.minZ + isl.bounds.maxZ) * 0.5;
-      bushCoords.push([ix, iz]);
-      if (iw >= 18) {
-        bushCoords.push([ix - iw * 0.28, iz], [ix + iw * 0.28, iz]);
-        palmCoords.push([ix, iz + (il >= 18 ? il * 0.22 : 0)]);
+  {
+    const inRing = (px: number, pz: number, ring: Vec2[]): boolean => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i];
+        const b = ring[j];
+        if (a.z > pz !== b.z > pz && px < ((b.x - a.x) * (pz - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+      }
+      return inside;
+    };
+    const distRing = (px: number, pz: number, ring: Vec2[]): number => {
+      let best = Infinity;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % ring.length];
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const l2 = dx * dx + dz * dz;
+        const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / l2));
+        best = Math.min(best, Math.hypot(px - a.x - t * dx, pz - a.z - t * dz));
+      }
+      return best;
+    };
+    for (const isl of layout.grassPolygons) {
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      for (const p of isl.outer) {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z);
+        maxZ = Math.max(maxZ, p.z);
+      }
+      if (maxX - minX < 9 || maxZ - minZ < 9) continue;
+      let placed = 0;
+      for (let gx = minX + 6; gx < maxX && placed < 14; gx += 13) {
+        for (let gz = minZ + 6; gz < maxZ && placed < 14; gz += 13) {
+          if (!inRing(gx, gz, isl.outer)) continue;
+          if (isl.holes.some((h) => inRing(gx, gz, h))) continue;
+          if (distRing(gx, gz, isl.outer) < 3.2) continue;
+          if (isl.holes.some((h) => distRing(gx, gz, h) < 3.2)) continue;
+          if ((placed + Math.round(gx + gz)) % 3 === 0) palmCoords.push([gx, gz]);
+          else bushCoords.push([gx, gz]);
+          placed++;
+        }
       }
     }
   }

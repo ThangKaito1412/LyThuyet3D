@@ -772,6 +772,13 @@ export class Phase1Hud {
     this.tabFaultsEl = this.advisorEl.querySelector('.adv-fault-list') as HTMLDivElement;
     this.gpsCanvas = this.advisorEl.querySelector('.adv-gps-canvas') as HTMLCanvasElement;
     this.gpsCtx = this.gpsCanvas.getContext('2d')!;
+    // Bấm vào khung bản đồ nhỏ -> mở sơ đồ lớn
+    this.gpsCanvas.style.cursor = 'zoom-in';
+    this.gpsCanvas.title = 'Bấm để mở bản đồ lớn';
+    this.gpsCanvas.addEventListener('click', () => {
+      this.closePopovers();
+      actions.onOpenMap();
+    });
 
     for (const tab of ['map', 'tasks', 'faults'] as const) {
       const btn = this.advisorEl.querySelector(`[data-tab="${tab}"]`) as HTMLButtonElement;

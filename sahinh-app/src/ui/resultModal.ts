@@ -268,10 +268,17 @@ export class ResultModal {
     ctx.fillStyle = '#1f2630';
     ctx.fillRect(fMin.x, fMin.y, fMax.x - fMin.x, fMax.y - fMin.y);
     ctx.fillStyle = '#1e3a25';
-    for (const isl of this.layout.grassIslands) {
-      const iMin = toPx({ x: isl.bounds.minX, z: isl.bounds.minZ });
-      const iMax = toPx({ x: isl.bounds.maxX, z: isl.bounds.maxZ });
-      ctx.fillRect(iMin.x, iMin.y, iMax.x - iMin.x, iMax.y - iMin.y);
+    for (const isl of this.layout.grassPolygons) {
+      ctx.beginPath();
+      for (const ring of [isl.outer, ...isl.holes]) {
+        ring.forEach((p, idx) => {
+          const s = toPx(p);
+          if (idx === 0) ctx.moveTo(s.x, s.y);
+          else ctx.lineTo(s.x, s.y);
+        });
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
     }
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1.4;

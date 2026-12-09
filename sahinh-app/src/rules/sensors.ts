@@ -430,11 +430,13 @@ export function checkGateCrossing(prev: Vec2, curr: Vec2, gate: GateLine, extend
  * Dùng cho từng cặp (bánh xe, vạch giới hạn) theo mục 8.1.
  */
 export class LineTouchTracker {
-  private readonly states = new Map<string, { touching: boolean; holdSec: number }>();
+  private readonly states = new Map<string, { touching: boolean; holdSec: number; sinceTouchSec: number }>();
 
   constructor(
     private readonly releaseHysteresisM = 0.02,
     private readonly repeatHoldSec = 5.0,
+    /** Giãn cách tối thiểu giữa 2 lần "chạm mới" của cùng một cặp (bánh, vạch) để xe rung lắc sát vạch không bị trừ điểm dồn dập */
+    private readonly retouchCooldownSec = 1.0,
   ) {}
 
   reset(): void {
@@ -450,18 +452,22 @@ export class LineTouchTracker {
   update(key: string, clearanceM: number, dt: number): { newTouch: boolean; repeat5s: boolean } {
     let st = this.states.get(key);
     if (!st) {
-      st = { touching: false, holdSec: 0 };
+      st = { touching: false, holdSec: 0, sinceTouchSec: 1e6 };
       this.states.set(key, st);
     }
 
     let newTouch = false;
     let repeat5s = false;
+    st.sinceTouchSec += dt;
 
     if (!st.touching) {
       if (clearanceM < 0) {
         st.touching = true;
         st.holdSec = 0;
-        newTouch = true;
+        if (st.sinceTouchSec >= this.retouchCooldownSec) {
+          newTouch = true;
+        }
+        st.sinceTouchSec = 0;
       }
     } else {
       if (clearanceM >= this.releaseHysteresisM) {

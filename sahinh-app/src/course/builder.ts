@@ -2,6 +2,7 @@ import luatData from '../../../sahinh/du-lieu/luat-sahinh.json';
 import type { GroundSampler, LicenseClass } from '../core/types';
 import { getVehicleSpec } from '../vehicle/specs';
 import { DEFAULT_TRAFFIC_LIGHT_CYCLE } from './trafficLight';
+import { generateCurbContours } from './curbGen';
 import type {
   ConcretePadSpec,
   CourseLayout,
@@ -617,6 +618,24 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
   const p4Stop = makeStopLine('stop_int_4', 'nga_tu', { x: -stopDistFromBox, z: laneOff }, eastYaw, intHalfW - 0.2, 4);
   stopLines.push(p1Stop, p2Stop, p3Stop, p4Stop);
 
+  // Vạch vàng canh dừng trước vạch dừng trắng ở mỗi lượt qua ngã tư (2 bánh sau chạm vạch vàng = mũi xe đúng vị trí)
+  for (const [idx, sl] of [p1Stop, p2Stop, p3Stop, p4Stop].entries()) {
+    const f = forwardOf(sl.yaw);
+    const rt = { x: -leftOf(sl.yaw).x, z: -leftOf(sl.yaw).z };
+    stopGuides.push({
+      id: `guide_int_${idx + 1}`,
+      stationId: 'nga_tu',
+      center: { x: sl.center.x - f.x * rearWheelGuideOffset, z: sl.center.z - f.z * rearWheelGuideOffset },
+      shoulderLineCenter: { x: sl.center.x - f.x * driverShoulderOffset, z: sl.center.z - f.z * driverShoulderOffset },
+      polePosition: {
+        x: sl.center.x - f.x * driverShoulderOffset + rt.x * (sl.roadWidth * 0.5 + 0.95),
+        z: sl.center.z - f.z * driverShoulderOffset + rt.z * (sl.roadWidth * 0.5 + 0.95),
+      },
+      yaw: sl.yaw,
+      roadWidth: sl.roadWidth,
+    });
+  }
+
   const intersectionPasses: IntersectionPassSpec[] = [
     {
       passIndex: 1,
@@ -841,7 +860,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
     forward: forwardOf(eastYaw),
     yaw: eastYaw,
     roadWidth: laneW,
-    shoulderWidth: 0.45,
+    shoulderWidth: 0.8,
     upLength: rampUpLen,
     upGrade: rampGrade,
     crestLength: rampCrestLen,
@@ -932,7 +951,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
   const b4SpawnPos = localToWorld(b4Origin, -1.5, 0);
 
   // Căn thẳng mép Đông tổng thể đủ rộng chứa cả 4 cửa Bài 6 chữ S ở góc Đông Bắc và 4 cửa Bài 4 chữ Z ở Đông Nam
-  const eastOuterX = Math.round(Math.max(b3ExitPos.x + 18 * layoutScale, b4Origin.x + 22 * layoutScale, 82 * layoutScale));
+  const eastOuterX = Math.round(Math.max(b3ExitPos.x + 18 * layoutScale, b4Origin.x + 22 * layoutScale, 94 * layoutScale));
   const seCornerRoadW = laneW + 0.8;
   const seHalfW = seCornerRoadW * 0.5;
   const seCurbOff = seHalfW + limitToCurbCenter;
@@ -1164,7 +1183,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
 
   const b6Origin: Pose2D = {
     x: Math.round(14 * layoutScale),
-    z: -Math.round(48 * layoutScale),
+    z: -Math.round(54 * layoutScale), // dời lên sát đường tăng tốc phía Bắc như sơ đồ mẫu
     yaw: southYaw, // +u = Nam (+Z), +v = Đông (+X)
   };
   const b6TopFeedZ = Math.round(b6Origin.z - 10 * layoutScale);
@@ -1416,7 +1435,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
   // MÉP ĐÔNG TRÊN -> BÀI 8: TẠM DỪNG CHỖ ĐƯỜNG SẮT (Hình 16)
   // Chạy hướng Bắc (-Z) trên mép Đông, vạch dừng cách ray ngoài cùng đúng 5.0 m
   // =========================================================================
-  const b8X = Math.round(Math.max(eastOuterX, b6Origin.x + 68 * layoutScale));
+  const b8X = Math.round(Math.max(eastOuterX, b6Origin.x + 80 * layoutScale));
   const b8Origin: Pose2D = { x: b8X, z: -Math.round(14 * layoutScale), yaw: northYaw };
   const b8Len = 26;
   const b8StopU = 10;
@@ -1492,7 +1511,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
   // Đoạn thẳng >= 100 m; biển 1 cách đầu >= 20 m; 3 biển cách nhau 25 m
   // =========================================================================
   const b6TopZ = Math.min(...b6LeftCurb.map((p) => p.z), ...b6RightCurb.map((p) => p.z), b6TopFeedZ);
-  const northZ = Math.round(Math.min(-74 * layoutScale, b7TopLoopZ - 16, b6TopZ - 16, b8ExitPos.z - 16));
+  const northZ = Math.round(Math.min(-74 * layoutScale, b7TopLoopZ - 16, b6TopZ - 10, b8ExitPos.z - 16));
   const b9Len = Math.max(doiSoRule.duong_thang_toi_thieu_m, 104); // 104 m (>= 100 m)
   const b9StartX = Math.round(Math.min(b8X - 16 * layoutScale, Math.max(54 * layoutScale, b8X - 18)));
   const b9Origin: Pose2D = { x: b9StartX, z: northZ, yaw: westYaw };
@@ -2052,8 +2071,8 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
   const b6OtherLabels = b6AllLabels.filter((lbl) => lbl !== cls).slice(0, 3);
   const b6MaxAllowX = b8X - halfLane - 8.5;
   const b6AuxSpan = Math.max(32 * layoutScale, b6MaxAllowX - (b6Origin.x + 15 * layoutScale));
-  const b6AuxStepX = Math.min(16.5 * layoutScale, b6AuxSpan / 3);
-  const b6AuxStartX = b6Origin.x + Math.max(15 * layoutScale, b6AuxStepX);
+  const b6AuxStepX = Math.min(19 * layoutScale, b6AuxSpan / 3);
+  const b6AuxStartX = b6Origin.x + Math.max(19 * layoutScale, b6AuxStepX);
 
   // Tuyến đường gom trên đỉnh (z = b6TopFeedZ) dẫn tới cả 4 cửa B, C, D, E và tuyến thu dưới (z = -laneOff)
   const b6LastEntryX = b6AuxStartX + b6AuxStepX * 2;
@@ -2074,7 +2093,7 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
     const lbl = b6OtherLabels[idx] ?? ['C', 'D', 'E'][idx];
     const entryX = Math.round(b6AuxStartX + idx * b6AuxStepX);
     const auxSOrig: Pose2D = { x: entryX, z: b6Origin.z, yaw: southYaw };
-    const auxRmid = Math.min(Rmid * (0.76 + idx * 0.05), b6AuxStepX * 0.34);
+    const auxRmid = Math.min(Rmid * (0.76 + idx * 0.05), b6AuxStepX * 0.3);
     const auxBqc = Math.min(Bqc, 3.5 * layoutScale);
     const auxHalfBqc = auxBqc * 0.5;
     const auxLead = 3.0;
@@ -2692,6 +2711,74 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
     }
   }
 
+  // =========================================================================
+  // BÓ VỈA TỰ ĐỘNG: dựng liền mạch theo MỌI mép mặt đường (không còn chỗ thiếu lề, góc bo khớp đường)
+  // Thay thế toàn bộ bó vỉa vẽ tay; đảo cỏ cũng sinh từ các lỗ kín giữa mạng đường (như sơ đồ sân thật)
+  // =========================================================================
+  // Vá khe hở dọc mép Đông (giữa nhánh Đông ngã tư và trục Đông vào Bài 4) để mạng đường kín
+  roadSurfaces.push({
+    id: 'road_east_link',
+    width: seCornerRoadW,
+    points: [{ x: eastOuterX, z: -2 }, { x: eastOuterX, z: eastFeederTopZ + 4 }],
+  });
+  // Dải mặt đường dưới cầu dốc Bài 3 (cầu dốc dựng mô hình riêng phía trên)
+  roadSurfaces.push({
+    id: 'road_ramp_base',
+    width: rampSpec.roadWidth,
+    points: [
+      { x: rampSpec.startCenter.x, z: rampSpec.startCenter.z },
+      {
+        x: rampSpec.startCenter.x + rampSpec.forward.x * (rampSpec.upLength + rampSpec.crestLength + rampSpec.downLength),
+        z: rampSpec.startCenter.z + rampSpec.forward.z * (rampSpec.upLength + rampSpec.crestLength + rampSpec.downLength),
+      },
+    ],
+  });
+  // Vá khe hở dọc mép Tây (giữa Bài 10 và đoạn rẽ xuống Bài 11) để mạng đường kín như sơ đồ thật
+  roadSurfaces.push({
+    id: 'road_west_link',
+    width: laneW + 0.8,
+    points: [{ x: westOuterX, z: laneOff - 2 }, { x: westOuterX, z: b11TurnZ + 6 }],
+  });
+  const wallW = 0.6; // tường vỉa dày
+  const wallH = 0.22; // giảm 60% so với 0,55
+  const wallCenterOffset = limitW * 0.5 + curbGap + wallW * 0.5 + 0.25; // chừa thêm 25 cm lề cho xe lớn quét góc
+  const rampDirF = rampSpec.forward;
+  const rampDirL = { x: rampSpec.forward.z, z: -rampSpec.forward.x };
+  const rampTotalLen = rampSpec.upLength + rampSpec.crestLength + rampSpec.downLength;
+  const rampHalfWide = rampSpec.roadWidth * 0.5 + wallCenterOffset + wallW;
+  const genRes = generateCurbContours(
+    [
+      ...[...roadSurfaces, ...auxiliaryRoads].map((r) => ({ points: r.points, halfWidth: r.width * 0.5 })),
+      // Bãi xe chờ: mảng nền riêng có bó vỉa bao quanh
+      {
+        points: [
+          { x: waitingLot.minX + 0.4, z: (waitingLot.minZ + waitingLot.maxZ) * 0.5 },
+          { x: waitingLot.maxX - 0.4, z: (waitingLot.minZ + waitingLot.maxZ) * 0.5 },
+        ],
+        halfWidth: (waitingLot.maxZ - waitingLot.minZ) * 0.5 - wallCenterOffset,
+      },
+    ],
+    {
+      bounds: worldBounds,
+      offset: wallCenterOffset,
+      cornerRadius: 1.9,
+      minHoleArea: 16,
+      exclude: (p: Vec2): boolean => {
+        const dx = p.x - rampSpec.startCenter.x;
+        const dz = p.z - rampSpec.startCenter.z;
+        const u = dx * rampDirF.x + dz * rampDirF.z;
+        const v = dx * rampDirL.x + dz * rampDirL.z;
+        return u > -0.2 && u < rampTotalLen + 0.2 && Math.abs(v) < rampHalfWide;
+      },
+    },
+  );
+  curbLines.length = 0;
+  auxiliaryCurbs.length = 0;
+  genRes.curbs.forEach((c, idx) => {
+    curbLines.push({ id: `curb_auto_${idx}`, stationId: 'connector', height: wallH, width: wallW, points: c.points });
+  });
+  const grassPolygons = genRes.islands;
+
   const ground = new CourseGround(rampSpec, fenceBounds);
 
   return {
@@ -2712,7 +2799,8 @@ export function buildCourse(cls: LicenseClass = 'B', options: BuildCourseOptions
     roadTexts,
     roadArrows,
     hazardZones,
-    grassIslands,
+    grassIslands: [],
+    grassPolygons,
     concretePads,
     auxiliaryRoads,
     auxiliaryCurbs,
